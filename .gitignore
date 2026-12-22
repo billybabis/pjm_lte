@@ -6,3 +6,10 @@ __pycache__/
 results/raw/**/panel/
 docs/*
 NOTES.md
+
+# PJM Data Miner 2 data may not be republished by non-members (see README §2):
+# the raw downloads and everything built from them stay local.
+data/raw/load/
+data/raw/gen_by_fuel/
+data/panel*.npz
+data/processed/*.nc

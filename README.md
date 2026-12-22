@@ -53,6 +53,37 @@ vintage, run `check-load` and `build-panel` first and read the diagnostics they 
 
 ## 2. Data pipeline
 
+### Getting the data
+
+PJM's [Data Miner 2 terms of use](https://www.pjm.com/markets-and-operations/etools/data-miner-2)
+do not allow non-members to republish its data, so the PJM files are **not** in this repository,
+and neither is the hourly panel built from them. Download them yourself, free, from Data Miner 2
+(no PJM membership is needed to download), and save them in the folders below. Use the CSV
+export unchanged; the loaders read every `*.csv` in the folder, and the file names are only a
+convention.
+
+| save as | Data Miner 2 feed | what to download |
+|---|---|---|
+| `data/raw/load/<year>.csv` | Hourly Load: Metered, [`hrl_load_metered`](https://dataminer2.pjm.com/feed/hrl_load_metered) | 2017–2025, all areas, one file per calendar year (Eastern Prevailing Time). Columns: `datetime_beginning_utc, datetime_beginning_ept, nerc_region, mkt_region, zone, load_area, mw, is_verified` |
+| `data/raw/gen_by_fuel/<year>.csv` | Generation by Fuel Type, [`gen_by_fuel`](https://dataminer2.pjm.com/feed/gen_by_fuel) | 2017–2025, all fuel types, one file per calendar year (EPT). Columns: `datetime_beginning_utc, datetime_beginning_ept, fuel_type, mw, fuel_percentage_of_total, is_renewable` |
+
+PJM revises recent data (`is_verified`), so a later download of 2024–2025 can differ slightly
+from the one used for the paper's results.
+
+The rest of `data/raw/` is US government data (public domain) and is included:
+
+| file | source |
+|---|---|
+| `data/raw/capacity/generators_active_07_2026.csv`, `generators_retired_07_2026.csv` | EIA-860M, *Preliminary Monthly Electric Generator Inventory*, July 2026 vintage (Operating and Retired sheets) |
+| `data/raw/capacity/vre_capacity.csv` | monthly PJM solar and wind capacity derived from EIA-860M |
+| `data/raw/gas_price/pjm_average.csv`, `state_data.csv` | EIA, natural gas price delivered to electric power consumers, by state (see `about.csv`) |
+| `data/raw/gas_price/cpi_u.csv` | U.S. Bureau of Labor Statistics CPI-U (CPIAUCSL), retrieved from FRED, Federal Reserve Bank of St. Louis |
+
+With the two PJM folders in place, the steps below rebuild `data/panel.npz`, and §3 reproduces
+the results in `results/`.
+
+### Building the panel
+
 ```
 # 1) inspect how the load export classifies its rows (zones vs. aggregates) before anything else
 python -m eq_model check-load --load data/raw/load

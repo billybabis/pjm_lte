@@ -113,6 +113,16 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt
+      - name: check PJM data is present
+        # PJM's Data Miner 2 terms do not allow non-members to republish its data, so the PJM
+        # files are not in this repository (README §2).  A fork that runs this workflow needs them.
+        run: |
+          for d in data/raw/load data/raw/gen_by_fuel; do
+            if ! ls "$d"/*.csv >/dev/null 2>&1; then
+              echo "::error::$d/*.csv not found. The PJM Data Miner 2 files are not distributed with this repository; see README section 2 (Getting the data)."
+              exit 1
+            fi
+          done
       - name: check-load
         run: python -m eq_model check-load --load data/raw/load
       - name: build-panel
