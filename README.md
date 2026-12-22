@@ -390,3 +390,7 @@ Everything else in the parameter tables is reproduced exactly
   allocation among indifferent agents is a convention.
 * **Sub-year panels** (`--hours N`, used in tests) prorate the annual fixed costs by N/8760. They
   are for smoke tests only.
+
+---
+
+*Claude Code was used to help write some of the code in this repository.*
