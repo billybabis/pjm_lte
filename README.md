@@ -1,6 +1,6 @@
 # eq_model — PJM-calibrated long-run equilibrium model
 
-A greenfield, single-node, 8760 h × Y weather-year capacity-expansion model of PJM with two
+A greenfield, single-node, 8760 h × Y weather-year capacity-expansion model of PJM with a
 risk-neutral social-planner benchmark (SP) and four decentralised market regimes in which
 risk-averse generators and storage evaluate annual profits with
 
@@ -13,7 +13,7 @@ Everything is LP-based (HiGHS via `highspy`); no commercial solver is required.
 
 ```
 pip install -r requirements.txt
-python -m pytest -q tests        # ~1-2 min, 17 tests on synthetic data
+python -m pytest -q tests        # ~1-2 min, 29 tests on synthetic data
 python -m eq_model params        # the parameter table as implemented
 ```
 
@@ -46,6 +46,10 @@ vintage, run `check-load` and `build-panel` first and read the diagnostics they 
 | `scripts/fetch_run.py` | download the latest CI run into `results/raw/<scenario>/g<γ>/`, check it, plot it |
 | `scripts/check_results.py` | verify a results tree: every regime present, every run converged |
 | `scripts/calibrate_gamma.py` | implied financing spread (bp) by γ and technology; interpolate the γ matching a cited spread |
+| `scripts/build_gas_multiplier.py` | monthly gas-price multiplier (mean 1) from EIA delivered gas prices and CPI-U (§2) |
+| `scripts/plot_vre_sensitivity.py` | capacity / contracted-capacity comparison of the VRE-financing sensitivity runs (§3) |
+| `scripts/run_all.sh` | end-to-end: build the panel, run every regime at one γ, sweep γ for DM |
+| `scripts/timing_fullsize.py` | full-size (9 × 8760 h) timing run on synthetic data |
 
 ## 2. Data pipeline
 
@@ -86,6 +90,25 @@ What the loaders do, and what to check in their output:
   (DST creates no gaps/duplicates); Feb 29 is dropped so every year has exactly 8760 hours;
   small gaps are interpolated and reported. λ_h = mean intraday load profile by local hour /
   its max. Daylight = θ_solar > 0.01 (or fixed hours; `--param daylight_rule=fixed_hours`).
+
+### Monthly gas prices (optional)
+
+By default every gas unit burns gas at `gas_fuel_price` in every hour. To add gas-price risk,
+build a monthly multiplier and pass it to `run`:
+
+```
+python scripts/build_gas_multiplier.py                     # -> data/processed/gas_multiplier_monthly.csv
+python scripts/build_gas_multiplier.py --years 2017-2024 --out data/processed/gas_multiplier_monthly_2017-2024.csv
+python -m eq_model run ... --param gas_price_file=data/processed/gas_multiplier_monthly.csv
+```
+
+Inputs are `data/raw/gas_price/pjm_average.csv` (EIA delivered-to-power-plant gas price, nominal
+$/Mcf) and `data/raw/gas_price/cpi_u.csv` (FRED CPIAUCSL). The multiplier is the real (2025$)
+price divided by its mean over the months kept, so it averages exactly 1 over the modelled years:
+the fuel part of each gas unit's marginal cost in month (year, month) becomes
+`gas_heat_rate × gas_fuel_price × multiplier`. The mean fuel price is unchanged; only the
+month-to-month and year-to-year variation is added. The file must cover every year and month of
+the panel (a missing month is an error), so use the `--years` variant when dropping years.
 
 ## 3. Running the model
 
@@ -165,8 +188,8 @@ All six share the γ-panel layout: Technology colours are fixed in
 every figure. Output format follows the extension — `.png` by default, `.pdf` for LaTeX —
 and `--unit MW`, `--panel-width`, `--height`, `--dpi` control the rest.
 
-The planner regime SP is risk-neutral by construction and solve identically at every γ.
-They are drawn in every panel as the fixed benchmark, which is why the summary rows carry both
+The planner regime SP is risk-neutral by construction and solves identically at every γ.
+It is drawn in every panel as the fixed benchmark, which is why the summary rows carry both
 `gamma` (what the regime used — always 0 for a planner) and `gamma_requested` (what the run was
 launched with). Panels group on the latter.
 
@@ -185,6 +208,24 @@ scenarios cannot share one table or figure. Pointing a command at a directory sp
 is refused, naming both files and the first field that differs — it is never silently merged.
 Results that genuinely reached the command twice with identical values (one regime downloaded in
 two CI artifact directories, say) are deduplicated quietly.
+
+### VRE contracting sensitivities
+
+Four `--param` switches change how wind and solar use SFPFCs. All are off ("") by default and take
+`tech:value` lists, e.g. `wind:0.5,solar:0.5`; for the χ switches `energyX` means contracted
+energy (χ_z·Λ per MW) equal to X × expected output.
+
+| param | effect |
+|---|---|
+| `contract_spread_bp` | e.g. `wind:100,solar:100`: merchant capacity pays this financing spread on top of I_z, removed in proportion to χ_z (profit gains −Δ_z(1 − χ_z), Δ_z = I_z(r + bp) − I_z(r)). Shifts mean profit, adds no variance; a private cost, not system cost. |
+| `fixed_chi` | these technologies sell exactly this contract share in the SFPFC regimes instead of choosing it |
+| `target_chi` | instead of imposing the share, pay the smallest per-unit-χ benefit b_z that makes them choose it; reported as `forward.incentive` in `result_<R>.json`; not a system cost |
+| `chi_cap` | upper bound on the contract share these technologies may choose |
+
+`result_<R>.json` records the applied Δ_z (`contract_spread`) and imposed χ (`fixed_chi`).
+`scripts/plot_vre_sensitivity.py [--metric capacity|contracted]` compares the runs in
+`results/raw/` (baseline `diffGamma1.25_tau100`, `vreSpread100_…`, `vreFixedChi50_…`,
+`vreTargetChi50_…`, `g0Spread200-100_cap50_tau100`) and writes to `results/figs/vre_sensitivity/`.
 
 Every `result_<R>.json` carries a `params` block with the full `ModelParams` used, so a results
 directory records the settings that produced it rather than relying on the directory name.
@@ -254,7 +295,7 @@ the full history. At γ = 0 the market regimes reproduce the planner without Ψ 
 **Welfare** (`welfare.py`): C_y of eq. (cost) with Σ_r Ψ_r evaluated from the regime's K and
 hourly θ; 𝒞 = mean_y C_y (consumers, the buyers of the contracts, are risk-neutral; C_max is
 reported alongside). Emissions are valued at the SCC in *every* regime by default
-(`welfare_tau_always_scc=True`), since otherwise a planner without a carbon price would score better than SP; set it to False to value
+(`welfare_tau_always_scc=True`), so that regimes without a carbon price are not credited for unpriced emissions; set it to False to value
 them at the regime's own τ. The load-driven regulation term 0.01·D (identical across regimes) is
 reported separately as `psi_load_mean` and is not included in C.
 
@@ -320,6 +361,8 @@ explicit switch in `ModelParams`, and the default is stated.
 | τ_SCC | $280/t (2025$) | `--param tau_scc=` |
 | Q̄ (total contracted capacity) | 112,108.1 MW = 70 % of the observed PJM RTO peak | `q_bar_rule ∈ {fixed, mean_profile_peak, peak_load, mean_load}`, `q_bar_mw`, `q_bar_coverage` |
 | τ in the welfare metric for τ = 0 regimes | SCC everywhere | `welfare_tau_always_scc` |
+| hourly gas price | constant `gas_fuel_price` | `gas_price_file` (monthly multiplier, §2) |
+| VRE financing / contract share | none | `contract_spread_bp`, `fixed_chi`, `target_chi`, `chi_cap` (§3) |
 | daylight hours 𝒯^day | θ_solar > 0.01 | `daylight_rule`, `daylight_theta_threshold`, `daylight_fixed_hours` |
 
 `D^max` is defined in the appendix's variable table but unused in the text; if it is the intended
