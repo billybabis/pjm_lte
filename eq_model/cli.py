@@ -221,6 +221,7 @@ def _solve_and_write(panel, P: ModelParams, name: str, gamma: float, out: str, c
                    "capacity_iterations": res.capacity_result.iterations, "foc": res.capacity_result.foc,
                    "n_evaluations": res.capacity_result.n_evaluations,
                    "gamma_by_tech": res.gamma_by_tech,
+                   "contract_spread": res.spread, "fixed_chi": res.fixed_chi,
                    # Provenance: the full parameter set this result was produced with, so a
                    # results directory is a record rather than an assertion about which
                    # --param flags were typed.
@@ -425,25 +426,37 @@ def _suffixed(path: str, suffix: str) -> str:
 
 
 def cmd_plot(args):
-    """Capacity and/or energy-share figures: stacked bars by regime, one panel per gamma."""
-    from .plots import capacity_panels, energy_panels, contract_panels
+    """Result figures by regime, one panel per gamma (see plots.py for the six kinds)."""
+    from .plots import (capacity_panels, energy_panels, contract_panels, reliability_panels,
+                        cost_panels, load_price_curves, price_panels)
     df = _collect_rows(args.dirs, args.regimes)
     gammas = [float(g) for g in args.gammas.split(",")] if args.gammas else None
     regimes = [r.strip() for r in args.regimes.split(",") if r.strip()] if args.regimes else None
     kinds = {"both": ["capacity", "energy"],
-             "all": ["capacity", "energy", "contract"]}.get(args.kind, [args.kind])
-    common = dict(gammas=gammas, regimes=regimes, title=args.title, panel_width=args.panel_width,
-                  height=args.height, dpi=args.dpi)
+             "all": ["capacity", "energy", "contract", "reliability", "prices", "costs"]}.get(args.kind, [args.kind])
+    common = dict(gammas=gammas, regimes=regimes, title=args.title, dpi=args.dpi)
+    # Size flags only when given: the two-row figures (prices, costs) have their own defaults.
+    common.update({k: v for k, v in (("panel_width", args.panel_width), ("height", args.height)) if v is not None})
     for kind in kinds:
-        # With several figures the name is disambiguated; with one, --out is taken literally.
-        out = _suffixed(args.out, kind) if len(kinds) > 1 else args.out
+        # A "{kind}" placeholder names each file outright (e.g. figs/SCEN/{kind}.png -> capacity.png);
+        # otherwise several figures get the kind appended to the stem, and one takes --out literally.
+        if "{kind}" in args.out:
+            out = args.out.replace("{kind}", kind)
+        else:
+            out = _suffixed(args.out, kind) if len(kinds) > 1 else args.out
         d = os.path.dirname(os.path.abspath(out))
         os.makedirs(d, exist_ok=True)
         if kind == "capacity":
             out = capacity_panels(df, out=out, capacity_unit=args.unit,
-                                  show_curtailment=not args.no_curtailment, **common)
+                                  show_reliability=not args.no_reliability, **common)
         elif kind == "energy":
             out = energy_panels(df, out=out, show_curtailment=not args.no_curtailment, **common)
+        elif kind == "reliability":
+            out = reliability_panels(df, out=out, **common)
+        elif kind == "costs":
+            out = cost_panels(df, out=out, **common)
+        elif kind == "prices":
+            out = price_panels(load_price_curves(args.dirs), out=out, **common)
         else:
             out = contract_panels(df, out=out, capacity_unit=args.unit,
                                   show_price=not args.no_price, show_empty=args.keep_empty, **common)
@@ -500,26 +513,32 @@ def main(argv=None):
     s.add_argument("--by-gamma", action="store_true", help="sort by gamma first (for sweeps)")
     s.set_defaults(fn=cmd_combine)
 
-    s = sub.add_parser("plot", help="stacked capacity and/or energy-share bars by regime, "
-                                    "one panel per gamma, with curtailment on a secondary axis")
+    s = sub.add_parser("plot", help="result figures by regime (capacity, energy, contracts, reliability, "
+                                    "prices, costs), one panel per gamma")
     s.add_argument("dirs", nargs="+", help="directories to scan recursively for row_*.json")
     s.add_argument("--out", default="capacity.png", help="output figure; the extension picks the "
                                                        "format (.png/.pdf/.svg). With more than one "
-                                                       "--kind the kind is appended to the stem")
+                                                       "--kind the kind is appended to the stem, "
+                                                       "unless the path contains {kind}, which is "
+                                                       "replaced by it (e.g. figs/SCEN/{kind}.png)")
     s.add_argument("--kind", default="capacity",
-                   choices=["capacity", "energy", "contract", "both", "all"],
-                   help="capacity: installed MW stacked by technology, curtailment hours overlaid; "
-                        "energy: share of load served, curtailed VRE share overlaid; "
+                   choices=["capacity", "energy", "contract", "reliability", "prices", "costs", "both", "all"],
+                   help="capacity: installed MW stacked by technology, total reliability cost overlaid; "
+                        "energy: share of load served, curtailed VRE GWh overlaid; "
                         "contract: contracted capacity chi_z*K_z, forward price overlaid; "
-                        "both: capacity+energy; all: all three")
+                        "reliability: lost-load and reserve costs, lost load GWh overlaid; "
+                        "prices: average spot price with the range across weather years, and hours/yr at VOLL; "
+                        "costs: system-cost components and totals, emissions underneath; "
+                        "both: capacity+energy; all: all six")
     s.add_argument("--gammas", help="which gammas to draw, in panel order (default: all present)")
     s.add_argument("--regimes", help="which regimes to draw, in bar order (default: the REGIMES order)")
     s.add_argument("--title")
     s.add_argument("--unit", default="GW", choices=["GW", "MW"])
-    s.add_argument("--panel-width", type=float, default=3.4, help="inches per panel")
-    s.add_argument("--height", type=float, default=4.0, help="figure height, inches")
+    s.add_argument("--panel-width", type=float, default=None, help="inches per panel (default 3.4; 4.2 for prices and costs)")
+    s.add_argument("--height", type=float, default=None, help="figure height, inches (default 4.0; 5.2 for prices and costs)")
     s.add_argument("--dpi", type=int, default=300)
-    s.add_argument("--no-curtailment", action="store_true", help="drop the curtailment overlay")
+    s.add_argument("--no-curtailment", action="store_true", help="drop the curtailment overlay (energy)")
+    s.add_argument("--no-reliability", action="store_true", help="drop the reliability-cost overlay (capacity)")
     s.add_argument("--no-price", action="store_true", help="drop the forward-price overlay (contract)")
     s.add_argument("--keep-empty", action="store_true",
                    help="contract figure: keep slots for regimes with no forward market "

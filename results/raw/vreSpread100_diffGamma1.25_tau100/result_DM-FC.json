@@ -1,0 +1,580 @@
+{
+ "regime": {
+  "name": "DM-FC",
+  "description": "Decentralized market with SFPFCs",
+  "planner": false,
+  "reliability": "socialized",
+  "contracts": true,
+  "carbon_priced": false
+ },
+ "gamma": 1.25,
+ "tau": 0.0,
+ "K": {
+  "nuclear": -0.0,
+  "ccgt": 109964.6997981334,
+  "ct": 28448.815909810422,
+  "coal": -0.0,
+  "solar": 17918.709043709292,
+  "wind": 5969.215514893358,
+  "storage4": -0.0,
+  "storage8": -0.0
+ },
+ "I": {
+  "nuclear": 393791.0855015716,
+  "ccgt": 95537.60126819545,
+  "ct": 81179.84459482426,
+  "coal": 250433.9871366213,
+  "solar": 74370.95515776894,
+  "wind": 95974.26094574045,
+  "storage4": 149446.06822502337,
+  "storage8": 262946.94265621604
+ },
+ "psi_coef": {
+  "nuclear": 0.0,
+  "ccgt": 0.0,
+  "ct": 0.0,
+  "coal": 0.0,
+  "solar": 521.1404629799999,
+  "wind": 795.8959891164009,
+  "storage4": 0.0,
+  "storage8": 0.0
+ },
+ "cost_K_effective": {
+  "nuclear": 403787.139914304,
+  "ccgt": 104710.33319596475,
+  "ct": 89884.41584391128,
+  "coal": 260199.4672776744,
+  "solar": 82982.43280636313,
+  "wind": 105009.32128275195,
+  "storage4": 155078.10574979972,
+  "storage8": 271899.42706253915
+ },
+ "risk_premium": {
+  "nuclear": 9996.054412732425,
+  "ccgt": 9172.731927769302,
+  "ct": 8704.571249087021,
+  "coal": 9765.480141053122,
+  "solar": 8611.477648594184,
+  "wind": 9035.060337011499,
+  "storage4": 5632.037524776359,
+  "storage8": 8952.484406323114
+ },
+ "implied_discount_rate": {
+  "nuclear": null,
+  "ccgt": 0.0357732105222074,
+  "ct": 0.0365809772979622,
+  "coal": null,
+  "solar": 0.036422764875910826,
+  "wind": 0.03522580019741571,
+  "storage4": null,
+  "storage8": null
+ },
+ "rho_star": {
+  "nuclear": -102334.51420856696,
+  "ccgt": -134.86627528501344,
+  "ct": -150.3161607821603,
+  "coal": -151914.53778227392,
+  "solar": -88.37711693821643,
+  "wind": -37.52266104547159,
+  "storage4": -82584.57180621033,
+  "storage8": -176439.77259470508
+ },
+ "q_bar": 112108.1003,
+ "Lambda": 7813.949610228729,
+ "Pbar_by_year": [
+  255397.5313235239,
+  382462.5208966547,
+  297276.72487436206,
+  254913.53228471338,
+  286259.3140162736,
+  258763.56804925943,
+  272607.93458629167,
+  446907.9640263387,
+  664547.4852412501
+ ],
+ "forward": {
+  "p_hat": 43.02942263613364,
+  "chi": {
+   "nuclear": 0.9737816671893447,
+   "ccgt": 0.7745062061594905,
+   "ct": 0.7132936054278866,
+   "coal": 0.9285126995822243,
+   "solar": 0.33298477176864344,
+   "wind": 0.1140421441328047,
+   "storage4": 0.39735130448489275,
+   "storage8": 0.830642811062769
+  },
+  "Q": {
+   "nuclear": -0.0,
+   "ccgt": 85168.34245211958,
+   "ct": 20292.358470462896,
+   "coal": -0.0,
+   "solar": 5966.657241308266,
+   "wind": 680.7421361092423,
+   "storage4": -0.0,
+   "storage8": -0.0
+  },
+  "chi_interval": {
+   "nuclear": [
+    0.9737816671893447,
+    0.9737817935216182
+   ],
+   "ccgt": [
+    0.7745059145190496,
+    0.7745065293099581
+   ],
+   "ct": [
+    0.7132932741819538,
+    0.7132939724629855
+   ],
+   "coal": [
+    0.9285126995822243,
+    0.9285129368764077
+   ],
+   "solar": [
+    0.3329844416870197,
+    0.33298513751363656
+   ],
+   "wind": [
+    0.11404186360040154,
+    0.1140424549750767
+   ],
+   "storage4": [
+    0.39735130448489275,
+    0.39735186330683353
+   ],
+   "storage8": [
+    0.830642811062769,
+    0.8306431293307313
+   ]
+  },
+  "rho_star": {
+   "nuclear": -102334.51420856696,
+   "ccgt": -134.86627528501344,
+   "ct": -150.3161607821603,
+   "coal": -151914.53778227392,
+   "solar": -88.37711693821643,
+   "wind": -37.52266104547159,
+   "storage4": -82584.57180621033,
+   "storage8": -176439.77259470508
+  },
+  "supply": 112108.10029999998,
+  "q_bar": 112108.1003,
+  "rationed": false,
+  "notes": []
+ },
+ "markdown": {
+  "solar": 0.0,
+  "wind": 0.0
+ },
+ "converged": true,
+ "outer_history": [
+  {
+   "outer": 1,
+   "resid": 0.1086651236711258,
+   "secs": 371.8,
+   "completion_s": 331.1,
+   "evals": 18,
+   "inner_iters": 18,
+   "inner_foc": 1.305349012866832e-13,
+   "p_hat": 42.101887127736155,
+   "K": {
+    "nuclear": 0,
+    "ccgt": 104065,
+    "ct": 30237,
+    "coal": 0,
+    "solar": 23233,
+    "wind": 31524,
+    "storage4": 0,
+    "storage8": 0
+   },
+   "I_eff": {
+    "nuclear": 393791.0,
+    "ccgt": 95538.0,
+    "ct": 81180.0,
+    "coal": 250434.0,
+    "solar": 74371.0,
+    "wind": 95974.0,
+    "storage4": 149446.0,
+    "storage8": 262947.0
+   },
+   "rho_star": {
+    "nuclear": -109929.0,
+    "ccgt": -7881.0,
+    "ct": -7534.0,
+    "coal": -159545.0,
+    "solar": -8082.0,
+    "wind": -8847.0,
+    "storage4": -84656.0,
+    "storage8": -182402.0
+   }
+  },
+  {
+   "outer": 2,
+   "resid": 0.012480815978904406,
+   "secs": 5054.3,
+   "completion_s": 5042.2,
+   "evals": 28,
+   "inner_iters": 11,
+   "inner_foc": 1.335332695391463e-13,
+   "p_hat": 42.913574140012145,
+   "K": {
+    "nuclear": 0,
+    "ccgt": 110048,
+    "ct": 28366,
+    "coal": 0,
+    "solar": 17924,
+    "wind": 5961,
+    "storage4": 0,
+    "storage8": 0
+   },
+   "I_eff": {
+    "nuclear": 402557.0,
+    "ccgt": 103418.0,
+    "ct": 88714.0,
+    "coal": 258998.0,
+    "solar": 82452.0,
+    "wind": 104821.0,
+    "storage4": 154869.0,
+    "storage8": 271110.0
+   },
+   "rho_star": {
+    "nuclear": -103279.0,
+    "ccgt": -1110.0,
+    "ct": -1013.0,
+    "coal": -152866.0,
+    "solar": -497.0,
+    "wind": -184.0,
+    "storage4": -82659.0,
+    "storage8": -177343.0
+   }
+  },
+  {
+   "outer": 3,
+   "resid": 0.0018516438597831945,
+   "secs": 359.5,
+   "completion_s": 359.4,
+   "evals": 28,
+   "inner_iters": 1,
+   "inner_foc": 1.227132103820209e-13,
+   "p_hat": 43.02942263613364,
+   "K": {
+    "nuclear": 0,
+    "ccgt": 109965,
+    "ct": 28449,
+    "coal": 0,
+    "solar": 17919,
+    "wind": 5969,
+    "storage4": 0,
+    "storage8": 0
+   },
+   "I_eff": {
+    "nuclear": 403787.0,
+    "ccgt": 104710.0,
+    "ct": 89884.0,
+    "coal": 260199.0,
+    "solar": 82982.0,
+    "wind": 105009.0,
+    "storage4": 155078.0,
+    "storage8": 271899.0
+   },
+   "rho_star": {
+    "nuclear": -102335.0,
+    "ccgt": -135.0,
+    "ct": -150.0,
+    "coal": -151915.0,
+    "solar": -88.0,
+    "wind": -38.0,
+    "storage4": -82585.0,
+    "storage8": -176440.0
+   }
+  }
+ ],
+ "capacity_iterations": 1,
+ "foc": {
+  "nuclear": -0.252574766843667,
+  "ccgt": 1.227132103820209e-13,
+  "ct": 8.094793236258535e-16,
+  "coal": -0.5825284381537322,
+  "solar": -5.278378007980687e-14,
+  "wind": 1.0531879873577806e-14,
+  "storage4": -0.5319245167660897,
+  "storage8": -0.6477307002322782
+ },
+ "n_evaluations": 28,
+ "gamma_by_tech": {
+  "nuclear": 6.083074534161491,
+  "ccgt": 1.25,
+  "ct": 1.1005434782608696,
+  "coal": 3.2385481366459627,
+  "solar": 1.1044254658385093,
+  "wind": 1.2994953416149069,
+  "storage4": 1.375194099378882,
+  "storage8": 2.4145962732919255
+ },
+ "contract_spread": {
+  "wind": 8828.952076599773,
+  "solar": 7503.620211479138
+ },
+ "fixed_chi": {},
+ "params": {
+  "r": 0.025,
+  "voll": 10000.0,
+  "tau_scc": 100.0,
+  "gamma": 0.0,
+  "gamma_scaling": "capital",
+  "gamma_reference_tech": "ccgt",
+  "storage_eff_oneway": 0.9219544457292888,
+  "p_ref": 50.73,
+  "flex_price_share": 0.03,
+  "reg_price_share": 0.006,
+  "flex_wind_coef": 0.189,
+  "flex_solar_coef": 0.076,
+  "reg_load_coef": 0.01,
+  "reg_wind_coef": 0.005,
+  "reg_solar_coef": 0.003,
+  "solar_capacity_basis": "AC",
+  "dc_ac_ratio": 1.34,
+  "daylight_rule": "solar_threshold",
+  "daylight_theta_threshold": 0.01,
+  "daylight_fixed_hours": [
+   6,
+   19
+  ],
+  "q_bar_rule": "fixed",
+  "q_bar_coverage": 1.0,
+  "q_bar_mw": 112108.1003,
+  "markdown_mode": "regulation",
+  "a_wind_appendix": 0.0015,
+  "a_solar_appendix": 0.0018,
+  "markdown_solar_cf": 0.25,
+  "markdown_daylight_share": 0.5,
+  "curtailment_hour_threshold_mw": 1.0,
+  "welfare_tau_always_scc": true,
+  "gas_price_file": "",
+  "gas_fuel_price": 4.68,
+  "contract_spread_bp": "wind:100,solar:100",
+  "fixed_chi": "",
+  "techs": [
+   {
+    "name": "nuclear",
+    "kind": "thermal",
+    "occ_per_kw": 6268,
+    "fom_per_kw_yr": 191,
+    "life_yr": 60,
+    "c_var": 8.71838,
+    "e_rate": 0.0,
+    "duration_h": 0.0,
+    "vre_key": "",
+    "gas_heat_rate": 0.0
+   },
+   {
+    "name": "ccgt",
+    "kind": "thermal",
+    "occ_per_kw": 1288,
+    "fom_per_kw_yr": 34,
+    "life_yr": 30,
+    "c_var": 31.217279999999995,
+    "e_rate": 0.33332075368997827,
+    "duration_h": 0.0,
+    "vre_key": "",
+    "gas_heat_rate": 6.196
+   },
+   {
+    "name": "ct",
+    "kind": "thermal",
+    "occ_per_kw": 1134,
+    "fom_per_kw_yr": 27,
+    "life_yr": 30,
+    "c_var": 53.035560000000004,
+    "e_rate": 0.5244999138173473,
+    "duration_h": 0.0,
+    "vre_key": "",
+    "gas_heat_rate": 9.717
+   },
+   {
+    "name": "coal",
+    "kind": "thermal",
+    "occ_per_kw": 3337,
+    "fom_per_kw_yr": 91,
+    "life_yr": 30,
+    "c_var": 30.770300000000002,
+    "e_rate": 0.779058068964266,
+    "duration_h": 0.0,
+    "vre_key": "",
+    "gas_heat_rate": 0.0
+   },
+   {
+    "name": "solar",
+    "kind": "vre",
+    "occ_per_kw": 1138,
+    "fom_per_kw_yr": 20,
+    "life_yr": 30,
+    "c_var": 0.0,
+    "e_rate": 0.0,
+    "duration_h": 0.0,
+    "vre_key": "solar",
+    "gas_heat_rate": 0.0
+   },
+   {
+    "name": "wind",
+    "kind": "vre",
+    "occ_per_kw": 1339,
+    "fom_per_kw_yr": 32,
+    "life_yr": 30,
+    "c_var": 0.0,
+    "e_rate": 0.0,
+    "duration_h": 0.0,
+    "vre_key": "wind",
+    "gas_heat_rate": 0.0
+   },
+   {
+    "name": "storage4",
+    "kind": "storage",
+    "occ_per_kw": 1417,
+    "fom_per_kw_yr": 35,
+    "life_yr": 15,
+    "c_var": 0.0,
+    "e_rate": 0.0,
+    "duration_h": 4.0,
+    "vre_key": "",
+    "gas_heat_rate": 0.0
+   },
+   {
+    "name": "storage8",
+    "kind": "storage",
+    "occ_per_kw": 2488,
+    "fom_per_kw_yr": 62,
+    "life_yr": 15,
+    "c_var": 0.0,
+    "e_rate": 0.0,
+    "duration_h": 8.0,
+    "vre_key": "",
+    "gas_heat_rate": 0.0
+   }
+  ]
+ },
+ "welfare": {
+  "C_y": [
+   62048035563.64397,
+   64782966085.825005,
+   62957982131.03251,
+   60719992765.8183,
+   62642712019.38009,
+   63485363635.620514,
+   61779957326.90182,
+   64063158994.04161,
+   67319355834.32303
+  ],
+  "C_mean": 63311058261.84298,
+  "C_max": 67319355834.32303,
+  "tau_welfare": 100.0,
+  "components_mean": {
+   "variable_om_fuel": 23360264650.05142,
+   "carbon_at_tau_welfare": 24916228677.53433,
+   "lost_load": 299719243.6451132,
+   "capex_annualized": 14720756651.598604,
+   "reliability_psi": 14089039.013517588,
+   "reliability_flex": 13990889.519614412,
+   "reliability_reg": 98149.4939031771
+  },
+  "emissions_y": [
+   244237157.06200317,
+   256906370.12179893,
+   248279565.5622313,
+   237360951.73064977,
+   247070389.88311338,
+   251613907.5123822,
+   242846524.3276305,
+   252330467.36697403,
+   261815247.41130608
+  ],
+  "lost_load_mwh_y": [
+   0.0,
+   26467.11154033628,
+   11733.703758385149,
+   0.0,
+   3902.8690132096235,
+   0.0,
+   374.3402872335864,
+   43450.95589913463,
+   183818.3387823026
+  ],
+  "psi_load_mean": 2400047.922141878,
+  "energy_share": {
+   "nuclear": 0.0,
+   "ccgt": 0.9353306670324096,
+   "ct": 0.008062227624338943,
+   "coal": 0.0,
+   "solar": 0.03573234059075341,
+   "wind": 0.020836753618412338,
+   "storage4": 0.0,
+   "storage8": 0.0,
+   "lost_load": 3.801113408572456e-05
+  },
+  "curtailment_share": {
+   "solar": 0.0,
+   "wind": 0.0
+  },
+  "curtailment_mwh_y": {
+   "solar": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "wind": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "curtailment_hours_y": {
+   "solar": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "wind": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "curtailment_hours_any_y": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "runtime_s": 5785.671960353851
+}

@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from .equilibrium import RegimeResult
-from .lp import psi_by_year
+from .lp import psi_by_year, psi_parts_by_year
 from .panel import HourlyPanel
 from .params import ModelParams
 
@@ -32,7 +32,7 @@ class Welfare:
     C_y: np.ndarray                   # (Y,)
     C_mean: float
     C_max: float
-    components_mean: Dict[str, float] # variable, carbon, voll, capex, psi (annual means, $)
+    components_mean: Dict[str, float] # variable, carbon, voll, capex, psi (= flex + reg) (annual means, $)
     emissions_y: np.ndarray           # (Y,) tCO2
     lost_load_mwh_y: np.ndarray       # (Y,)
     lost_load_hours_y: np.ndarray     # (Y,) hours with l > 0
@@ -55,14 +55,14 @@ def evaluate_welfare(panel: HourlyPanel, params: ModelParams, res: RegimeResult)
     Y, H = panel.Y, panel.H
     tau_w = params.tau_scc if params.welfare_tau_always_scc else res.tau
     mc_w = params.marginal_cost(tau_w)
-    mc_var = params.marginal_cost(0.0)
+    mc_var = params.marginal_cost_yh(0.0, panel)       # (Y, H): fuel + VOM, hour by hour
     I = res.I
     K = res.K
     var = np.zeros(Y); carbon = np.zeros(Y); emis = np.zeros(Y)
     for t in params.thermal:
         q = np.stack([d.q[t.name] for d in ev.dispatch])
         e_y = q.sum(axis=1)
-        var += mc_var[t.name] * e_y
+        var += (mc_var[t.name] * q).sum(axis=1)
         emis += t.e_rate * e_y
         carbon += t.e_rate * tau_w * e_y
     ll = np.stack([d.lost_load for d in ev.dispatch])
@@ -70,10 +70,12 @@ def evaluate_welfare(panel: HourlyPanel, params: ModelParams, res: RegimeResult)
     capex = sum(I[z] * K[z] for z in K)
     psi = psi_by_year(panel, params, K)
     psi_y = sum(psi.values()) if psi else np.zeros(Y)
+    psi_parts = psi_parts_by_year(panel, params, K)       # same total, split by reserve product
     C_y = var + carbon + voll_cost + capex + psi_y
     gamma = res.gamma
     comps = {"variable_om_fuel": float(var.mean()), "carbon_at_tau_welfare": float(carbon.mean()),
-             "lost_load": float(voll_cost.mean()), "capex_annualized": float(capex), "reliability_psi": float(psi_y.mean())}
+             "lost_load": float(voll_cost.mean()), "capex_annualized": float(capex), "reliability_psi": float(psi_y.mean()),
+             "reliability_flex": float(psi_parts["flex"].mean()), "reliability_reg": float(psi_parts["reg"].mean())}
     psi_load = float((panel.D.sum(axis=1) * params.psi_load_per_mwh()).mean())
     # energy shares
     gen = {}
@@ -150,8 +152,16 @@ def profit_table(res: RegimeResult, panel: HourlyPanel) -> pd.DataFrame:
         a_z = res.markdown.get(z, 0.0)
         s = (_s_vec(res.forward.p_hat, res.Lambda, res.Pbar, a_z) if (res.forward and np.isfinite(res.forward.p_hat)) else np.zeros(panel.Y))
         chi = res.forward.chi[z] if res.forward else 0.0
+        fin = getattr(res, "spread", {}).get(z, 0.0) * (1.0 - chi)     # params.contract_spread_bp
+        inc_all = res.forward.incentive if res.forward else {}
+        inc = inc_all.get(z, 0.0) * chi                                 # params.target_chi
         for yi, y in enumerate(panel.years):
-            rows.append({"tech": z, "year": int(y), "spot_margin": res.margins[z][yi], "I": res.I[z],
-                         "contract_payoff_per_MW": s[yi] * chi, "profit_per_MW": res.margins[z][yi] - res.I[z] + s[yi] * chi,
-                         "K_MW": res.K[z]})
+            row = {"tech": z, "year": int(y), "spot_margin": res.margins[z][yi], "I": res.I[z],
+                   "contract_payoff_per_MW": s[yi] * chi,
+                   "profit_per_MW": res.margins[z][yi] - res.I[z] - fin + inc + s[yi] * chi, "K_MW": res.K[z]}
+            if getattr(res, "spread", None):
+                row["financing_spread_per_MW"] = fin     # only when active: default tables keep their columns
+            if inc_all:
+                row["contract_incentive_per_MW"] = inc
+            rows.append(row)
     return pd.DataFrame(rows)

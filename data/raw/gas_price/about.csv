@@ -1,0 +1,10 @@
+Field,Description
+What it is,"Monthly average price of natural gas delivered to electric power plants (utilities and independent power producers) in each state, in dollars per thousand cubic feet ($/Mcf), nominal dollars. It is a delivered cost (purchase plus delivery to the plant), not a hub spot price."
+Source,"U.S. Energy Information Administration (EIA), ""Natural Gas Electric Power Price"" table, series N3045xx3 (e.g. N3045PA3). File: NG_PRI_SUM_A_EPG0_PEU_DMCF_M.xls, release date 11/30/2026, data through September 2026. Web page: https://www.eia.gov/dnav/ng/ng_pri_sum_a_epg0_peu_dmcf_m.htm"
+Underlying survey,"EIA collects the plant-level data on Form EIA-923, Power Plant Operations Report."
+Blank cells,"Blank = no value in the EIA file. Mostly ""W"" (withheld by EIA to avoid disclosing individual company data); some are ""--"" (not applicable) or not yet released."
+"PJM avg, all 14","Simple (unweighted) average of the 13 PJM states + DC that have a value that month: DE, DC, MD, NJ, OH, PA, VA, WV, IL, IN, KY, MI, NC, TN."
+"PJM avg, core 8","Simple average of the jurisdictions mostly inside PJM: DE, DC, MD, NJ, OH, PA, VA, WV. DE and DC almost never report, so this is in practice MD, NJ, OH, PA, VA, WV."
+Why two averages,"IL, IN, KY, MI, NC and TN are only partly in PJM; their statewide prices include plants outside PJM (e.g. MISO, TVA, Duke)."
+Caveats,"Unweighted: a small gas state counts as much as Pennsylvania. The set of reporting states changes month to month, so some jumps reflect composition, not prices. DC has no values and DE has two (Feb-Mar 2022) in this period. EIA revises recent months."
+Built,"Built Dec 8, 2026 from the EIA file the user uploaded; trimmed to Jan 2017 - Dec 2025 at the user's request. Exported to CSV from the Claude Sheet; averages are values (rounded to 4 decimals) computed from state_data.csv."

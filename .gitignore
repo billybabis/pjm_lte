@@ -4,5 +4,5 @@ __pycache__/
 *.egg-info/
 .venv/
 results/raw/**/panel/
-# private working notes, not for the public repo
+docs/*
 NOTES.md

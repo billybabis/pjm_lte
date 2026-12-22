@@ -127,24 +127,40 @@ There are two independent axes, and they multiply:
 ### Figures
 
 ```
-python -m eq_model plot results/raw/default --kind all --gammas 0,0.3,0.6,1 --out results/figs/default/fig.png
+python -m eq_model plot results/raw/baseline --kind all --out results/figs/baseline/fig.png
 ```
 
-`--kind` selects the figure: `capacity`, `energy`, `contract`, `both` (capacity + energy) or
-`all`. With more than one the kind is appended to the output stem.
+`--kind` selects the figure: `capacity`, `energy`, `contract`, `reliability`, `prices`, `costs`,
+`both` (capacity + energy) or `all` (all six). With more than one the kind is appended to the
+output stem. Every figure has one panel per γ and one bar (or line) per regime. Bars run
+SP, DM-FC-tau | DM, DM-FC, DM-tau (a divider separates the two benchmarks), with spelled-out,
+staggered regime names; `--regimes` overrides the order. A single-panel figure has no title (the
+scenario goes in the caption); several panels are labelled by γ.
 
-* **capacity** — installed K_z stacked by technology, mean annual curtailment *hours* on a
-  secondary axis (`--no-curtailment` drops the overlay).
+* **capacity** — installed K_z stacked by technology, total reliability cost (lost load + reserves,
+  $M/yr) on a secondary axis (`--no-reliability` drops the overlay).
 * **energy** — share of load served, stacked by technology; columns sum to 100 %. Storage is net
   of round-trip losses so its segment is drawn below the axis; unserved energy is its own segment.
-  Curtailed VRE (% of available) on the secondary axis.
+  Curtailed VRE energy (GWh/yr, all VRE) on the secondary axis.
 * **contract** — contracted capacity Q_z = χ_z·K_z stacked by technology, with the forward
   clearing price p̂ on the secondary axis and a dashed line at Q̄. Every contracting regime clears
   at Σ_z Q_z = Q̄, so the bars are all the same height and the figure is about the *mix*. Only
   DM-FC and DM-FC-tau have forward markets; the other regimes are omitted (`--keep-empty` keeps their slots
-  labelled, so the regime axis lines up with the other two figures).
+  labelled, so the regime axis lines up with the other figures).
+* **reliability** — $M/yr stacked: lost load valued at VOLL, the VRE-driven flexibility-reserve
+  (firming) cost and the VRE-driven regulation (balancing) cost; lost load in GWh/yr on the
+  secondary axis. The load-driven regulation requirement (1 % of load × regulation price,
+  ≈ $2.4M/yr) is identical in every regime and not part of system cost, so it is not shown.
+  Results written before the flexibility/regulation split was recorded show one reserve segment.
+* **prices** — top: average spot price over all hours (bar, labelled), with a whisker from the
+  cheapest to the most expensive weather year's average (year-to-year volatility). Bottom: hours
+  per year at VOLL; the hourly maximum is VOLL wherever there is any scarcity, so its frequency is
+  what differs between regimes.
+* **costs** — top: system cost $bn/yr stacked (capital, fuel + variable O&M, lost load, reserves,
+  and hatched carbon at the SCC), labelled with the total (= `C_mean`) and the total excluding the
+  SCC. Bottom: emissions, Mt CO₂/yr.
 
-All three share the γ-panel layout: Technology colours are fixed in
+All six share the γ-panel layout: Technology colours are fixed in
 `plots.py::TECH_COLORS` (Okabe–Ito, colour-blind safe) so a technology keeps its colour across
 every figure. Output format follows the extension — `.png` by default, `.pdf` for LaTeX —
 and `--unit MW`, `--panel-width`, `--height`, `--dpi` control the rest.

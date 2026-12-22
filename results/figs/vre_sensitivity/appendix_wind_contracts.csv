@@ -1,0 +1,5 @@
+regime,scenario,nuclear_GW,coal_GW,ccgt_GW,ct_GW,storage4_GW,storage8_GW,solar_GW,wind_GW,total_GW,nuclear_chi,coal_chi,ccgt_chi,ct_chi,storage4_chi,storage8_chi,solar_chi,wind_chi
+DM-FC,Baseline,0.00,0.00,85.47,23.43,0.00,0.00,3.21,0.00,112.11,0.9808,0.9454,0.8249,0.7757,0.4881,0.8767,0.1439,0.0000
+DM-FC,Empirical spreads,0.00,0.00,109.35,2.76,0.00,0.00,0.00,0.00,112.11,1.0000,1.0000,1.0000,0.0990,1.0000,1.0000,0.0000,0.0000
+DM-FC-tau,Baseline,58.67,0.00,35.13,17.68,0.00,0.00,0.63,0.00,112.11,1.0000,0.8289,0.7659,0.7147,0.6156,0.8043,0.0180,0.0000
+DM-FC-tau,Empirical spreads,66.04,0.00,42.96,3.10,0.00,0.00,0.00,0.00,112.11,1.0000,1.0000,1.0000,0.1384,1.0000,1.0000,0.0000,0.0000

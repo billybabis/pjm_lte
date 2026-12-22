@@ -196,7 +196,7 @@ class SystemLP:
         P, T, Y, H = self.params, self.T, self.Y, self.H
         fy = np.repeat(self.f, H)                       # (T,) f_y per hour
         D = self.panel.D.ravel()
-        mc = P.marginal_cost(self.tau)
+        mc = {z: v.ravel() for z, v in P.marginal_cost_yh(self.tau, self.panel).items()}   # (T,) per tech
         I = P.investment_cost(H)
         if H != 8760:
             log.warning("SystemLP: H=%d != 8760 - annual fixed costs prorated by H/8760 (test mode)", H)
@@ -348,6 +348,23 @@ def psi_by_year(panel: HourlyPanel, params: ModelParams, K: Dict[str, float]) ->
         else:
             out[t.name] = panel.daylight.sum(axis=1) * params.psi_solar_per_mw_daylight_hour() * K[t.name]
     return out
+
+
+def psi_parts_by_year(panel: HourlyPanel, params: ModelParams, K: Dict[str, float]) -> Dict[str, np.ndarray]:
+    """``psi_by_year`` summed over VRE technologies and split into its two reserve products,
+    $/yr: {"flex": flexibility reserve (firming/ramping), "reg": regulation (balancing)}."""
+    flex = np.zeros(panel.Y)
+    reg = np.zeros(panel.Y)
+    for t in params.vre:
+        if t.vre_key == "wind":
+            base = panel.theta["wind"].sum(axis=1) * K[t.name]          # MWh of available wind
+            flex += base * params.flex_price * params.flex_wind_coef
+            reg += base * params.reg_price * params.reg_wind_coef
+        else:
+            base = panel.daylight.sum(axis=1) * K[t.name] / params.solar_divisor   # MW-h of daylight capacity
+            flex += base * params.flex_price * params.flex_solar_coef
+            reg += base * params.reg_price * params.reg_solar_coef
+    return {"flex": flex, "reg": reg}
 
 
 # ---------------------------------------------------------------------------

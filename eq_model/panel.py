@@ -60,6 +60,11 @@ class HourlyPanel:
         """lambda mapped onto every (y,h): (Y,H)."""
         return self.lam[self.hour_of_day]
 
+    def local_month(self) -> np.ndarray:
+        """(Y, H) calendar month (1..12) of every hour in local time (TZ)."""
+        idx = pd.DatetimeIndex(self.utc.ravel()).tz_localize("UTC").tz_convert(TZ)
+        return np.asarray(idx.month).reshape(self.utc.shape)
+
     @property
     def D_max(self) -> float:
         return float(self.D.max())

@@ -147,6 +147,30 @@ def test_dispatch_lp_reduced_costs_match_closed_form(small_panel):
     assert abs(r.price.max() - P.voll) < 1e-6 or r.lost_load.sum() < 1e-6
 
 
+def test_gas_price_file_scales_gas_fuel_cost_by_month(small_panel, tmp_path):
+    P = ModelParams()
+    base = P.marginal_cost(0.0)
+    mc0 = P.marginal_cost_yh(0.0, small_panel)
+    for z, v in mc0.items():                                   # default: same cost in every hour
+        assert v.shape == (small_panel.Y, small_panel.H) and np.all(v == base[z])
+    month = small_panel.local_month()
+    rows = [(int(y), m, 1.0 + 0.1 * (m - 6)) for y in small_panel.years for m in range(1, 13)]
+    f = tmp_path / "gas.csv"
+    pd.DataFrame(rows, columns=["year", "month", "multiplier"]).to_csv(f, index=False)
+    P2 = P.with_(gas_price_file=str(f))
+    mc = P2.marginal_cost_yh(0.0, small_panel)
+    g = 1.0 + 0.1 * (month - 6)
+    for z in ("ccgt", "ct"):
+        t = P.tech(z)
+        assert np.allclose(mc[z], base[z] + t.gas_heat_rate * P.gas_fuel_price * (g - 1.0))
+    for z in ("nuclear", "coal", "wind", "solar"):
+        assert np.all(mc[z] == base[z])                       # not gas-fired: unchanged
+    d = DispatchLP(small_panel, 0, P2, tau=0.0)               # dispatch margin uses the hourly cost
+    K = {"nuclear": 0, "ccgt": 70000, "ct": 20000, "coal": 0, "solar": 5000, "wind": 30000, "storage4": 3000, "storage8": 0}
+    r = d.solve(K)
+    assert abs(r.margin["ct"] - np.maximum(r.price - mc["ct"][0], 0).sum()) < 1e-6 * max(1, r.margin["ct"])
+
+
 # ----------------------------------------------------------------------------- agents
 def test_best_chi_matches_grid_search():
     rng = np.random.default_rng(1)
@@ -251,6 +275,25 @@ def test_first_best_planner_has_lowest_risk_neutral_welfare_cost(panel3):
     assert costs["SP"] <= min(costs.values()) * (1 + 1e-6)
 
 # ----------------------------------------------------------------------------- capital-scaled gamma
+def test_reserve_cost_split_matches_total(panel3):
+    from eq_model.lp import psi_by_year, psi_parts_by_year
+    P = ModelParams()
+    K = {z: 1000.0 * (i + 1) for i, z in enumerate(P.tech_names)}
+    total = sum(psi_by_year(panel3, P, K).values())
+    parts = psi_parts_by_year(panel3, P, K)
+    assert np.allclose(parts["flex"] + parts["reg"], total, rtol=1e-12)
+    assert (parts["flex"] > parts["reg"]).all()                          # flexibility dominates
+
+
+def test_plot_all_figures(panel3, tmp_path):
+    pytest.importorskip("matplotlib")
+    from eq_model.cli import run_regimes, main
+    run_regimes(panel3, ModelParams(gamma=0.4), ["DM", "DM-FC"], 0.4, str(tmp_path / "g0.4"), verbose=False)
+    main(["plot", str(tmp_path), "--kind", "all", "--out", str(tmp_path / "fig.png")])
+    for kind in ["capacity", "energy", "contract", "reliability", "prices", "costs"]:
+        assert (tmp_path / f"fig_{kind}.png").stat().st_size > 0, kind
+
+
 def test_gamma_by_tech():
     P = ModelParams()
     assert set(P.gamma_by_tech(0.3).values()) == {0.3}                  # default: uniform
@@ -275,6 +318,93 @@ def test_forward_market_uniform_dict_equals_scalar():
                            markdown={}, contracts=contracts)
         assert a.chi == b.chi and a.rho_star == b.rho_star
         assert (np.isnan(a.p_hat) and np.isnan(b.p_hat)) or a.p_hat == b.p_hat
+
+
+def test_forward_market_contract_spread_and_fixed_chi():
+    Lambda = 7000.0
+    m = {"a": np.array([9e4, 8e4, 12e4, 7e4]), "b": np.array([6e4, 9e4, 5e4, 8e4]), "c": np.array([10e4] * 4)}
+    I = {"a": 9e4, "b": 7e4, "c": 10e4}; K = {"a": 30000.0, "b": 20000.0, "c": 5000.0}
+    Pbar = np.array([40.0, 35.0, 50.0, 30.0]) * Lambda
+    kw = dict(gamma=0.5, q_bar=30000.0, markdown={})
+    for contracts in (True, False):                       # empty dicts change nothing
+        a = forward_market(m, I, K, Pbar, Lambda, contracts=contracts, **kw)
+        b = forward_market(m, I, K, Pbar, Lambda, contracts=contracts, spread={}, fixed_chi={}, **kw)
+        assert a.chi == b.chi and a.rho_star == b.rho_star
+    # merchant: the spread lowers rho* one for one
+    d = 5000.0
+    m0 = forward_market(m, I, K, Pbar, Lambda, contracts=False, **kw)
+    m1 = forward_market(m, I, K, Pbar, Lambda, contracts=False, spread={"b": d}, **kw)
+    assert abs(m1.rho_star["b"] - (m0.rho_star["b"] - d)) < 1e-6 and m1.rho_star["a"] == m0.rho_star["a"]
+    # contracts: at a given p_hat, b's chi moves by d / (2 gamma' Var s) and rho* gains -d (1 - chi)
+    from eq_model.agents import _s_vec
+    fr = forward_market(m, I, K, Pbar, Lambda, contracts=True, **kw)
+    s = _s_vec(fr.p_hat, Lambda, Pbar, 0.0)
+    pi0 = m["b"] - I["b"]
+    ds = 500.0                                             # small enough to keep chi interior
+    x0 = best_chi(pi0, s, 0.5)[0]
+    x1, _, v1 = best_chi(pi0 - ds, s + ds, 0.5)
+    assert 0 < x0 < x1 < 1 and abs((x1 - x0) - ds / (2 * 0.5 / 1e6 * np.var(s))) < 1e-9
+    assert abs(v1 - rho(pi0 - ds * (1 - x1) + s * x1, 0.5)) < 1e-6
+    # fixed chi: imposed exactly, the rest of the market still clears Q_bar
+    ff = forward_market(m, I, K, Pbar, Lambda, contracts=True, fixed_chi={"b": 0.3}, **kw)
+    assert ff.chi["b"] == 0.3 and abs(ff.supply - 30000.0) < 1e-6 * 30000.0 and not ff.rationed
+    assert abs(ff.rho_star["b"] - rho(pi0 + _s_vec(ff.p_hat, Lambda, Pbar, 0.0) * 0.3, 0.5)) < 1e-6
+
+
+def test_forward_market_target_chi_incentive():
+    Lambda = 7000.0
+    m = {"a": np.array([9e4, 8e4, 12e4, 7e4]), "b": np.array([6e4, 9e4, 5e4, 8e4]), "c": np.array([10e4] * 4)}
+    I = {"a": 9e4, "b": 7e4, "c": 10e4}; K = {"a": 30000.0, "b": 20000.0, "c": 5000.0}
+    Pbar = np.array([40.0, 35.0, 50.0, 30.0]) * Lambda
+    kw = dict(gamma=0.5, q_bar=30000.0, markdown={}, contracts=True)
+    free = forward_market(m, I, K, Pbar, Lambda, **kw)
+    # a target above b's free choice: b is paid just enough to choose it, and the market clears
+    hi = min(1.0, free.chi["b"] + 0.2)
+    fr = forward_market(m, I, K, Pbar, Lambda, target_chi={"b": hi}, **kw)
+    assert abs(fr.chi["b"] - hi) < 1e-6 and fr.incentive["b"] > 0
+    assert abs(fr.supply - 30000.0) < 1e-6 * 30000.0 and not fr.rationed
+    from eq_model.agents import _s_vec
+    s = _s_vec(fr.p_hat, Lambda, Pbar, 0.0)
+    assert abs(best_chi(m["b"] - I["b"], s + fr.incentive["b"], 0.5)[0] - hi) < 1e-9
+    # a target below the free choice: no payment and the same allocation as without it
+    lo = forward_market(m, I, K, Pbar, Lambda, target_chi={"b": 0.5 * free.chi["b"]}, **kw)
+    assert lo.incentive["b"] == 0.0 and lo.chi == free.chi
+
+
+def test_forward_market_chi_cap_with_zero_gamma_spreads():
+    Lambda = 7000.0
+    m = {"a": np.array([9e4, 8e4, 12e4, 7e4]), "b": np.array([6e4, 9e4, 5e4, 8e4]), "c": np.array([10e4] * 4)}
+    I = {"a": 9e4, "b": 7e4, "c": 10e4}; K = {"a": 30000.0, "b": 20000.0, "c": 5000.0}
+    Pbar = np.array([40.0, 35.0, 50.0, 30.0]) * Lambda
+    # gamma = 0: whoever values the contract most (largest spread) sells first; b is capped
+    spread = {"a": 2e4, "b": 3e4, "c": 1e3}
+    fr = forward_market(m, I, K, Pbar, Lambda, gamma=0.0, q_bar=30000.0, markdown={}, contracts=True,
+                        spread=spread, chi_cap={"b": 0.25})
+    assert fr.chi["b"] <= 0.25 + 1e-12 and abs(fr.chi["b"] - 0.25) < 1e-9        # b at its cap
+    assert abs(fr.supply - 30000.0) < 1e-6 * 30000.0 and fr.chi["c"] == 0.0      # c's spread is too small
+    # gamma > 0: the cap clips the interior optimum and leaves an uncapped optimum alone
+    free = forward_market(m, I, K, Pbar, Lambda, gamma=0.5, q_bar=30000.0, markdown={}, contracts=True)
+    capd = forward_market(m, I, K, Pbar, Lambda, gamma=0.5, q_bar=30000.0, markdown={}, contracts=True,
+                          chi_cap={"b": 0.5 * free.chi["b"]})
+    assert abs(capd.chi["b"] - 0.5 * free.chi["b"]) < 1e-9 and abs(capd.supply - 30000.0) < 1e-6 * 30000.0
+    same = forward_market(m, I, K, Pbar, Lambda, gamma=0.5, q_bar=30000.0, markdown={}, contracts=True,
+                          chi_cap={"b": 1.0})
+    assert same.chi == free.chi
+
+
+def test_contract_spread_and_fixed_chi_params(small_panel):
+    P = ModelParams(contract_spread_bp="wind:100,solar:50", fixed_chi="wind:energy0.5,solar:0.1")
+    d = P.contract_spread_by_tech()
+    w = P.tech("wind")
+    assert set(d) == {"wind", "solar"}
+    assert abs(d["wind"] - (w.annualized_cost(0.035) - w.annualized_cost(0.025))) < 1e-9
+    Lambda = float(small_panel.lam_hy[0].sum())
+    fc = P.fixed_chi_by_tech(small_panel, Lambda)
+    assert fc["solar"] == 0.1
+    assert abs(fc["wind"] - 0.5 * small_panel.theta["wind"].mean() * small_panel.H / Lambda) < 1e-12
+    assert ModelParams().contract_spread_by_tech() == {} and ModelParams().fixed_chi_by_tech(small_panel, Lambda) == {}
+    with pytest.raises(ValueError):
+        ModelParams(fixed_chi="wind:1.5").fixed_chi_by_tech(small_panel, Lambda)
 
 
 @pytest.mark.parametrize("regime", ["DM", "DM-FC"])

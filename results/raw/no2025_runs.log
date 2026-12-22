@@ -1,0 +1,60 @@
+=== gasMonthly_no2025_diffGamma1.25_tau100 Wed Dec  9 10:30:12 EST 2026
+10:30:13 WARNING running 4 units in 4 processes; each keeps its own cut pool and monolithic LP (~3 GB at full size), so peak memory is ~4 x that, with 4 x --workers 4 = 16 dispatch processes on top
+Panel: Y=8 years [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024], H=8760 hours/yr, D_max=152,551 MW, mean load=89,446 MW
+  theta[solar]: annual mean CF by year = [0.174, 0.161, 0.187, 0.189, 0.182, 0.163, 0.173, 0.181]
+  theta[wind]: annual mean CF by year = [0.302, 0.298, 0.314, 0.308, 0.31, 0.347, 0.312, 0.316]
+  daylight share = 0.511; lambda_h = [0.799, 0.771, 0.755, 0.748, 0.755, 0.784, 0.833, 0.873, 0.895, 0.909, 0.922, 0.933, 0.942, 0.951, 0.956, 0.964, 0.978, 0.997, 1.0, 0.99, 0.974, 0.943, 0.894, 0.841]
+  gaps: {'load': {'n_missing': 0}, 'gen_solar': {'n_missing': 126, 'longest_gap_h': 68}, 'gen_wind': {'n_missing': 126, 'longest_gap_h': 68}}
+  theta_clip_solar: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.904995904995905}
+  theta_clip_wind: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.9103602667959104}
+r=0.025  VOLL=10000.0  tau_SCC=100.0  gamma=0.0
+tech          I ($/MW-yr)  c (tau=0)  c (tau=SCC)  e (t/MWh)
+nuclear           393,791       8.72         8.72      0.000
+ccgt               95,538      31.22        64.55      0.333
+ct                 81,180      53.04       105.49      0.524
+coal              250,434      30.77       108.68      0.779
+solar              74,371       0.00         0.00      0.000
+wind               95,974       0.00         0.00      0.000
+storage4          149,446       0.00         0.00      0.000
+storage8          262,947       0.00         0.00      0.000
+psi_wind = 0.2892 $/MWh available wind; psi_solar = 0.1166 $/MW-daylight-h (solar basis=AC, divisor=1.0)
+markdowns a_r (regulation): {'solar': 0.00182628, 'wind': 0.0015218999999999999}
+gamma_scaling=capital (ref ccgt): nuclear=0, ccgt=0, ct=0, coal=0, solar=0, wind=0, storage4=0, storage8=0
+   regime  gamma  converged  C_mean_$bn  C_max_$bn  emissions_Mt_mean  lost_load_hours_mean  price_load_wtd  p_hat  K_nuclear_MW   K_ccgt_MW    K_ct_MW  K_coal_MW  K_solar_MW   K_wind_MW  K_storage4_MW  K_storage8_MW
+       SP  0.000       True      48.808     51.669             35.108                 8.125          62.291    NaN    59,087.493  45,633.431 23,455.439     -0.000  30,366.739  59,546.937          0.000         -0.000
+       DM  1.250       True      59.247     75.979            210.696                 9.125          50.770    NaN        -0.000 100,707.700 31,029.341     -0.000  19,875.096  45,500.004         -0.000         -0.000
+    DM-FC  1.250       True      57.308     72.111            190.990                 8.375          49.103 44.222        -0.000  98,441.300 31,444.891     -0.000  21,176.027  66,206.300          0.000         -0.000
+   DM-tau  1.250       True      49.689     54.338             70.192                 8.625          65.470    NaN    23,876.930  68,918.069 27,604.252     -0.000  48,334.493 128,249.193          0.000          0.000
+DM-FC-tau  1.250       True      48.809     51.619             34.650                 8.500          62.627 55.319    59,290.597  45,225.521 23,396.797     -0.000  30,695.854  59,589.484         -0.000          0.000
+written to results/raw/gasMonthly_no2025_diffGamma1.25_tau100
+=== done gasMonthly_no2025_diffGamma1.25_tau100 Wed Dec  9 10:55:05 EST 2026 exit 0
+=== no2025_diffGamma1.25_tau100 Wed Dec  9 10:55:05 EST 2026
+10:55:06 WARNING running 4 units in 4 processes; each keeps its own cut pool and monolithic LP (~3 GB at full size), so peak memory is ~4 x that, with 4 x --workers 4 = 16 dispatch processes on top
+Panel: Y=8 years [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024], H=8760 hours/yr, D_max=152,551 MW, mean load=89,446 MW
+  theta[solar]: annual mean CF by year = [0.174, 0.161, 0.187, 0.189, 0.182, 0.163, 0.173, 0.181]
+  theta[wind]: annual mean CF by year = [0.302, 0.298, 0.314, 0.308, 0.31, 0.347, 0.312, 0.316]
+  daylight share = 0.511; lambda_h = [0.799, 0.771, 0.755, 0.748, 0.755, 0.784, 0.833, 0.873, 0.895, 0.909, 0.922, 0.933, 0.942, 0.951, 0.956, 0.964, 0.978, 0.997, 1.0, 0.99, 0.974, 0.943, 0.894, 0.841]
+  gaps: {'load': {'n_missing': 0}, 'gen_solar': {'n_missing': 126, 'longest_gap_h': 68}, 'gen_wind': {'n_missing': 126, 'longest_gap_h': 68}}
+  theta_clip_solar: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.904995904995905}
+  theta_clip_wind: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.9103602667959104}
+r=0.025  VOLL=10000.0  tau_SCC=100.0  gamma=0.0
+tech          I ($/MW-yr)  c (tau=0)  c (tau=SCC)  e (t/MWh)
+nuclear           393,791       8.72         8.72      0.000
+ccgt               95,538      31.22        64.55      0.333
+ct                 81,180      53.04       105.49      0.524
+coal              250,434      30.77       108.68      0.779
+solar              74,371       0.00         0.00      0.000
+wind               95,974       0.00         0.00      0.000
+storage4          149,446       0.00         0.00      0.000
+storage8          262,947       0.00         0.00      0.000
+psi_wind = 0.2892 $/MWh available wind; psi_solar = 0.1166 $/MW-daylight-h (solar basis=AC, divisor=1.0)
+markdowns a_r (regulation): {'solar': 0.00182628, 'wind': 0.0015218999999999999}
+gamma_scaling=capital (ref ccgt): nuclear=0, ccgt=0, ct=0, coal=0, solar=0, wind=0, storage4=0, storage8=0
+   regime  gamma  converged  C_mean_$bn  C_max_$bn  emissions_Mt_mean  lost_load_hours_mean  price_load_wtd  p_hat  K_nuclear_MW   K_ccgt_MW    K_ct_MW  K_coal_MW  K_solar_MW   K_wind_MW  K_storage4_MW  K_storage8_MW
+       SP  0.000       True      48.706     50.374             34.655                 8.125          62.160    NaN    60,271.382  44,961.559 23,298.300     -0.000  31,343.747  54,447.166         -0.000         -0.000
+       DM  1.250       True      59.504     61.821            215.165                 9.125          50.588    NaN        -0.000 100,712.483 31,035.312     -0.000  21,164.967  39,949.988          0.000         -0.000
+    DM-FC  1.250       True      60.246     62.432            222.785                 8.500          49.154 43.142        -0.000 104,083.611 29,602.774     -0.000  18,225.763  33,051.454          0.000         -0.000
+   DM-tau  1.250       True      49.116     51.047             54.541                 8.625          64.819    NaN    37,812.957  58,398.729 26,634.678     -0.000  45,036.399 101,181.948         -0.000          0.000
+DM-FC-tau  1.250       True      48.707     50.390             35.202                 8.250          62.452 55.226    59,227.990  45,420.996 23,370.481     -0.000  32,312.184  57,153.843         -0.000          0.000
+written to results/raw/no2025_diffGamma1.25_tau100
+=== done no2025_diffGamma1.25_tau100 Wed Dec  9 11:14:48 EST 2026 exit 0

@@ -91,7 +91,7 @@ class MarginEvaluator:
 
     def __init__(self, panel: HourlyPanel, params: ModelParams, tau: float):
         self.panel, self.params, self.tau = panel, params, tau
-        self.mc = params.marginal_cost(tau)
+        self.mc = params.marginal_cost_yh(tau, panel)          # (Y, H) per tech
         self._arb = {t.name: StorageArbitrageLP(panel.H, t.duration_h, params.storage_eff_oneway)
                      for t in params.storage}
 
@@ -124,6 +124,8 @@ class ForwardResult:
     q_bar: float
     rationed: bool = False
     notes: List[str] = field(default_factory=list)
+    # contracting incentive b_z ($/MW-yr per unit chi) paid to reach target_chi (empty unless used)
+    incentive: Dict[str, float] = field(default_factory=dict)
 
 
 def _s_vec(p_hat: float, Lambda: float, Pbar: np.ndarray, a: float) -> np.ndarray:
@@ -132,27 +134,59 @@ def _s_vec(p_hat: float, Lambda: float, Pbar: np.ndarray, a: float) -> np.ndarra
 
 def forward_market(m: Dict[str, np.ndarray], I: Dict[str, float], K: Dict[str, float], Pbar: np.ndarray,
                    Lambda: float, gamma: Union[float, Dict[str, float]], q_bar: float, markdown: Dict[str, float],
-                   contracts: bool, tol: float = 1e-7) -> ForwardResult:
+                   contracts: bool, tol: float = 1e-7, spread: Optional[Dict[str, float]] = None,
+                   fixed_chi: Optional[Dict[str, float]] = None,
+                   target_chi: Optional[Dict[str, float]] = None,
+                   chi_cap: Optional[Dict[str, float]] = None) -> ForwardResult:
     """Clear the forward market (eq. forward-clearing) given spot outcomes.
 
     m[z] : (Y,) spot margin per MW; I[z] : $/MW-yr; K[z] : MW; Pbar : (Y,) sum_h lambda_h p_hy;
     markdown[z] : a_z ($/MWh; 0 unless priced).  With ``contracts=False`` every chi_z = 0
     (merchant regimes DM, DM-tau) and p_hat is reported as NaN.
+    spread[z] : Delta_z, $/MW-yr of extra financing cost on merchant capacity, removed in proportion
+    to chi_z (params.contract_spread_bp): profit gains -Delta_z (1 - chi_z).
+    fixed_chi[z] : contract share imposed on z instead of chosen (params.fixed_chi); contracts only.
+    target_chi[z] : contract share z is induced to choose (params.target_chi): z receives the smallest
+    payment b_z per unit of chi (no variance) at which its optimal chi reaches the target, and b_z = 0
+    if it already chooses at least the target.  b_z is reported in ``incentive``.
+    chi_cap[z] : upper bound on z's chosen contract share (params.chi_cap); the objective is concave
+    in chi, so the capped optimum is the uncapped one clipped to the cap.
     """
     names = list(m.keys())
     # gamma may be one value for every agent or {z: gamma_z} (params.gamma_scaling); each agent's
     # problem is separate, so a per-technology gamma needs nothing beyond using its own value.
     g = gamma if isinstance(gamma, dict) else {z: gamma for z in names}
+    dlt = {z: (spread or {}).get(z, 0.0) for z in names}
+    fixed = dict(fixed_chi or {})
+    target = dict(target_chi or {})
+    cap = dict(chi_cap or {})
+
+    def _incentive(z: str, pi0: np.ndarray, s: np.ndarray) -> float:
+        """Smallest b >= 0 with argmax_chi rho(pi0 + (s + b) chi) >= target[z] (closed form FOC)."""
+        gz = g[z] / _RISK_UNIT
+        ms, vs = float(np.mean(s)), float(np.var(s))
+        cov = float(np.mean((pi0 - pi0.mean()) * (s - ms)))
+        return max(0.0, 2 * gz * vs * target[z] - (ms - 2 * gz * cov))
     if not contracts or q_bar <= 0:
-        rs = {z: rho(m[z] - I[z], g[z]) for z in names}
+        rs = {z: rho(m[z] - I[z] - dlt[z], g[z]) for z in names}
         return ForwardResult(p_hat=float("nan"), chi={z: 0.0 for z in names}, Q={z: 0.0 for z in names},
                              chi_interval={z: (0.0, 0.0) for z in names}, rho_star=rs, supply=0.0, q_bar=0.0)
 
     def intervals(p_hat: float):
         res = {}
         for z in names:
-            s = _s_vec(p_hat, Lambda, Pbar, markdown.get(z, 0.0))
-            res[z] = best_chi(m[z] - I[z], s, g[z])
+            s = _s_vec(p_hat, Lambda, Pbar, markdown.get(z, 0.0)) + dlt[z]
+            pi0 = m[z] - I[z] - dlt[z]
+            if z in fixed:
+                x = fixed[z]
+                res[z] = (x, x, rho(pi0 + s * x, g[z]))
+            elif z in target:
+                res[z] = best_chi(pi0, s + _incentive(z, pi0, s), g[z])
+            else:
+                res[z] = best_chi(pi0, s, g[z])
+            if z in cap and res[z][1] > cap[z]:
+                lo_z, hi_z = min(res[z][0], cap[z]), cap[z]
+                res[z] = (lo_z, hi_z, rho(pi0 + s * hi_z, g[z]))
         return res
 
     def supply_bounds(p_hat: float):
@@ -165,7 +199,7 @@ def forward_market(m: Dict[str, np.ndarray], I: Dict[str, float], K: Dict[str, f
     notes = []
     if total_K <= 0:
         return ForwardResult(float("nan"), {z: 0.0 for z in names}, {z: 0.0 for z in names},
-                             {z: (0.0, 0.0) for z in names}, {z: rho(m[z] - I[z], g[z]) for z in names},
+                             {z: (0.0, 0.0) for z in names}, {z: rho(m[z] - I[z] - dlt[z], g[z]) for z in names},
                              0.0, q_bar, rationed=True, notes=["no capacity"])
     a_max = max(markdown.get(z, 0.0) for z in names)
     p_lo = float(Pbar.min() / Lambda) - 1.0
@@ -174,11 +208,11 @@ def forward_market(m: Dict[str, np.ndarray], I: Dict[str, float], K: Dict[str, f
     if hi_s < q_bar - 1e-9:
         # even at chi=1 for everyone there is not enough capacity: rationed
         iv = intervals(p_hi)
-        chi = {z: 1.0 for z in names}
+        chi = {z: fixed.get(z, cap.get(z, 1.0)) for z in names}
         rs = {z: iv[z][2] for z in names}
         notes.append(f"forward market rationed: sum K = {total_K:.0f} < Q_bar = {q_bar:.0f}")
-        return ForwardResult(p_hi, chi, {z: K[z] for z in names}, {z: (1.0, 1.0) for z in names}, rs,
-                             total_K, q_bar, rationed=True, notes=notes)
+        return ForwardResult(p_hi, chi, {z: chi[z] * K[z] for z in names}, {z: (chi[z], chi[z]) for z in names}, rs,
+                             sum(chi[z] * K[z] for z in names), q_bar, rationed=True, notes=notes)
     # bisection on p_hat: the supply interval [lo, hi] is monotone non-decreasing in p_hat.
     # Invariant: supply(p_lo) < q_bar <= supply(p_hi) in the set-valued sense.
     p_hat = None
@@ -219,15 +253,20 @@ def forward_market(m: Dict[str, np.ndarray], I: Dict[str, float], K: Dict[str, f
             if K[z] > 0:
                 chi[z] = iv[z][0] + frac * (iv[z][1] - iv[z][0])
     Q = {z: chi[z] * K[z] for z in names}
+    inc = {z: _incentive(z, m[z] - I[z] - dlt[z], _s_vec(p_hat, Lambda, Pbar, markdown.get(z, 0.0)) + dlt[z])
+           for z in target}
     return ForwardResult(p_hat=p_hat, chi=chi, Q=Q, chi_interval={z: (iv[z][0], iv[z][1]) for z in names},
-                         rho_star={z: iv[z][2] for z in names}, supply=sum(Q.values()), q_bar=q_bar, notes=notes)
+                         rho_star={z: iv[z][2] for z in names}, supply=sum(Q.values()), q_bar=q_bar, notes=notes,
+                         incentive=inc)
 
 
 def agent_profit_paths(m: Dict[str, np.ndarray], I: Dict[str, float], K: Dict[str, float], chi: Dict[str, float],
-                       p_hat: float, Pbar: np.ndarray, Lambda: float, markdown: Dict[str, float]) -> Dict[str, np.ndarray]:
+                       p_hat: float, Pbar: np.ndarray, Lambda: float, markdown: Dict[str, float],
+                       spread: Optional[Dict[str, float]] = None) -> Dict[str, np.ndarray]:
     """Realised annual profit Pi_zy (total $, not per MW) for reporting."""
     out = {}
     for z in m:
         s = _s_vec(p_hat, Lambda, Pbar, markdown.get(z, 0.0)) if np.isfinite(p_hat) else np.zeros_like(Pbar)
-        out[z] = (m[z] - I[z] + s * chi[z]) * K[z]
+        d = (spread or {}).get(z, 0.0)
+        out[z] = (m[z] - I[z] - d * (1.0 - chi[z]) + s * chi[z]) * K[z]
     return out

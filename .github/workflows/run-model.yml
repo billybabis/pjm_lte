@@ -262,8 +262,8 @@ jobs:
           fi
       - name: figure
         run: |
-          python -m eq_model plot downloaded --regimes "$REGIMES" --out combined/capacity.pdf
-          python -m eq_model plot downloaded --regimes "$REGIMES" --out combined/capacity.png
+          python -m eq_model plot downloaded --regimes "$REGIMES" --kind all --out combined/fig.pdf
+          python -m eq_model plot downloaded --regimes "$REGIMES" --kind all --out combined/fig.png
       - name: job summary
         run: |
           {

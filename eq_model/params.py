@@ -39,6 +39,7 @@ class Tech:
     e_rate: float = 0.0       # emissions rate e_m, tCO2/MWh
     duration_h: float = 0.0   # storage duration d_s (hours)
     vre_key: str = ""         # "solar" | "wind" for VRE (links to theta columns)
+    gas_heat_rate: float = 0.0  # MMBtu/MWh of natural gas burned (0 = not gas-fired); see gas_price_file
 
     def annualized_cost(self, r: float) -> float:
         """I_z = OCC_z * CRF(r, L_z) + FOM_z, in $/MW-yr (eq. annualization)."""
@@ -54,9 +55,11 @@ def crf(r: float, life: float) -> float:
 
 # c_z = VOM + heat_rate * fuel  (values shown in the table notes; recomputed here so the
 # provenance is explicit; the table's rounded values are reproduced to 2 decimals)
+_GAS_PRICE = 4.68                  # $/MMBtu, the fixed gas price in c_var (ModelParams.gas_fuel_price)
+_CCGT_HR, _CT_HR = 6.196, 9.717    # MMBtu/MWh
 _NUC_C = 3.05 + 10.497 * 0.54      # 8.72
-_CCGT_C = 2.22 + 6.196 * 4.68      # 31.22
-_CT_C = 7.56 + 9.717 * 4.68        # 53.04
+_CCGT_C = 2.22 + _CCGT_HR * _GAS_PRICE      # 31.22
+_CT_C = 7.56 + _CT_HR * _GAS_PRICE          # 53.04
 _COAL_C = 9.80 + 8.490 * 2.47      # 30.77
 _LB_PER_T = 2204.62
 _CCGT_E = 118.6 * 6.196 / _LB_PER_T   # 0.333
@@ -65,8 +68,8 @@ _COAL_E = 202.3 * 8.490 / _LB_PER_T   # 0.779
 
 DEFAULT_TECHS: List[Tech] = [
     Tech("nuclear", "thermal", 6268, 191, 60, c_var=_NUC_C, e_rate=0.0),
-    Tech("ccgt",    "thermal", 1288,  34, 30, c_var=_CCGT_C, e_rate=_CCGT_E),
-    Tech("ct",      "thermal", 1134,  27, 30, c_var=_CT_C,   e_rate=_CT_E),
+    Tech("ccgt",    "thermal", 1288,  34, 30, c_var=_CCGT_C, e_rate=_CCGT_E, gas_heat_rate=_CCGT_HR),
+    Tech("ct",      "thermal", 1134,  27, 30, c_var=_CT_C,   e_rate=_CT_E,   gas_heat_rate=_CT_HR),
     Tech("coal",    "thermal", 3337,  91, 30, c_var=_COAL_C, e_rate=_COAL_E),
     Tech("solar",   "vre",     1138,  20, 30, vre_key="solar"),
     Tech("wind",    "vre",     1339,  32, 30, vre_key="wind"),
@@ -167,6 +170,35 @@ class ModelParams:
     # first-best benchmark).  Set False to value emissions only where tau is priced.
     welfare_tau_always_scc: bool = True
 
+    # --- Gas price ---------------------------------------------------------
+    # "" (default): every gas unit burns gas at gas_fuel_price in every hour, as in c_var.
+    # Otherwise a CSV with columns year, month, multiplier (scripts/build_gas_multiplier.py,
+    # e.g. data/processed/gas_multiplier_monthly.csv); the fuel part of each gas unit's marginal
+    # cost in local month (year, month) of the panel is gas_heat_rate * gas_fuel_price * multiplier.
+    # The multiplier averages 1, so the mean fuel price is unchanged; it adds price-level risk.
+    gas_price_file: str = ""
+    gas_fuel_price: float = _GAS_PRICE        # $/MMBtu
+
+    # --- Sensitivities on VRE contracting (both "" = off, the default) -------------------------
+    # contract_spread_bp, e.g. "wind:100,solar:100": an empirical financing spread (basis points of
+    # the discount rate) that merchant capacity pays on top of I_z and that SFPFCs remove in
+    # proportion to chi_z.  Delta_z = I_z(r + bp) - I_z(r) enters profit as -Delta_z * (1 - chi_z):
+    # a constant, so it shifts mean profit but adds no variance.  A private financing cost, like the
+    # gamma premium, so it is not part of system cost.
+    contract_spread_bp: str = ""
+    # fixed_chi, e.g. "wind:energy0.5,solar:energy0.5" or "wind:0.18": these technologies sell
+    # exactly this contract share in regimes with SFPFCs instead of choosing it.  "energyX" sets the
+    # contracted energy (chi_z * Lambda per MW) to X times expected output (mean theta_z * hours).
+    fixed_chi: str = ""
+    # target_chi, same syntax as fixed_chi: instead of imposing the share, pay these technologies the
+    # smallest per-unit contracting benefit b_z that makes them choose it (none if they already
+    # choose more).  b_z is the financing benefit a contract would need to deliver; reported as
+    # forward.incentive.  A private benefit, not a resource cost, so system cost is unchanged.
+    target_chi: str = ""
+    # chi_cap, same syntax as fixed_chi: an upper bound on the contract share these technologies may
+    # choose (e.g. a firm-capacity style cap on VRE when gamma = 0 leaves nothing else to limit it).
+    chi_cap: str = ""
+
     # --- Technologies --------------------------------------------------------
     techs: List[Tech] = field(default_factory=lambda: list(DEFAULT_TECHS))
 
@@ -202,6 +234,36 @@ class ModelParams:
     def marginal_cost(self, tau: float) -> Dict[str, float]:
         """c_m + e_m * tau for thermal units ($/MWh); 0 for VRE/storage."""
         return {t.name: (t.c_var + t.e_rate * tau if t.kind == "thermal" else 0.0) for t in self.techs}
+
+    def gas_multiplier(self, panel) -> Optional[np.ndarray]:
+        """(Y, H) gas-price multiplier for every panel hour, or None when gas_price_file is ""."""
+        if not self.gas_price_file:
+            return None
+        import pandas as pd
+        tab = pd.read_csv(self.gas_price_file)
+        lut = {(int(y), int(m)): float(v) for y, m, v in zip(tab["year"], tab["month"], tab["multiplier"])}
+        month = panel.local_month()
+        out = np.empty(month.shape)
+        for i, yr in enumerate(panel.years):
+            for m in np.unique(month[i]):
+                if (int(yr), int(m)) not in lut:
+                    raise ValueError(f"{self.gas_price_file} has no multiplier for {yr}-{m:02d}")
+                out[i, month[i] == m] = lut[(int(yr), int(m))]
+        return out
+
+    def marginal_cost_yh(self, tau: float, panel) -> Dict[str, np.ndarray]:
+        """(Y, H) marginal cost of every technology: marginal_cost(tau), with the gas-fuel part of
+        gas units scaled by gas_multiplier(panel).  Identical to marginal_cost when gas_price_file is ""."""
+        base = self.marginal_cost(tau)
+        g = self.gas_multiplier(panel)
+        shape = (panel.Y, panel.H)
+        out = {}
+        for t in self.techs:
+            if g is not None and t.gas_heat_rate > 0:
+                out[t.name] = base[t.name] + t.gas_heat_rate * self.gas_fuel_price * (g - 1.0)
+            else:
+                out[t.name] = np.full(shape, base[t.name])
+        return out
 
     # reliability-cost prices ($/MW-h of reserve)
     @property
@@ -258,6 +320,42 @@ class ModelParams:
             ref = self.tech(self.gamma_reference_tech).occ_per_kw
             return {t.name: g * t.occ_per_kw / ref for t in self.techs}
         raise ValueError(f"unknown gamma_scaling {self.gamma_scaling!r}")
+
+    @staticmethod
+    def _tech_spec(spec: str) -> Dict[str, str]:
+        """Parse "name:value,name:value" into {name: value}."""
+        out = {}
+        for item in filter(None, (s.strip() for s in spec.split(","))):
+            if ":" not in item:
+                raise ValueError(f"expected name:value, got {item!r}")
+            k, v = (x.strip() for x in item.split(":", 1))
+            out[k] = v
+        return out
+
+    def contract_spread_by_tech(self, hours: int = 8760) -> Dict[str, float]:
+        """Delta_z in $/MW-yr (see ``contract_spread_bp``), prorated like investment_cost."""
+        out = {}
+        for z, v in self._tech_spec(self.contract_spread_bp).items():
+            t = self.tech(z)
+            out[z] = hours / 8760.0 * (t.annualized_cost(self.r + float(v) / 1e4) - t.annualized_cost(self.r))
+        return out
+
+    def fixed_chi_by_tech(self, panel, Lambda: float, spec: Optional[str] = None) -> Dict[str, float]:
+        """chi_z fixed by ``fixed_chi`` (or ``spec``, e.g. target_chi); "energyX" -> X * mean(theta_z) * H / Lambda (VRE only)."""
+        out = {}
+        for z, v in self._tech_spec(self.fixed_chi if spec is None else spec).items():
+            t = self.tech(z)
+            if v.startswith("energy"):
+                if t.kind != "vre":
+                    raise ValueError(f"fixed_chi {z}:{v}: 'energy' needs a VRE technology")
+                share = float(v[len("energy"):] or 1.0)
+                theta = panel.theta[t.vre_key]
+                out[z] = share * float(theta.mean()) * theta.shape[1] / Lambda
+            else:
+                out[z] = float(v)
+            if not 0.0 <= out[z] <= 1.0:
+                raise ValueError(f"fixed_chi {z} = {out[z]:.3f} is outside [0, 1]")
+        return out
 
     def with_(self, **kw) -> "ModelParams":
         return replace(self, **kw)

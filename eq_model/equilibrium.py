@@ -356,6 +356,8 @@ class RegimeResult:
     runtime: float
     markdown: Dict[str, float] = field(default_factory=dict)   # a_z ($/MWh) applied to contracted energy
     gamma_by_tech: Dict[str, float] = field(default_factory=dict)  # gamma_z each technology's agents used
+    spread: Dict[str, float] = field(default_factory=dict)     # Delta_z, $/MW-yr (params.contract_spread_bp)
+    fixed_chi: Dict[str, float] = field(default_factory=dict)  # imposed chi_z (params.fixed_chi)
 
 
 def default_start(panel: HourlyPanel, params: ModelParams) -> Dict[str, float]:
@@ -411,6 +413,16 @@ def solve_regime(panel: HourlyPanel, params: ModelParams, regime: Regime, gamma:
     q_bar = panel.q_bar(params) if contracts else 0.0
     markdown = params.markdowns() if regime.reliability == "priced" else {}
     markdown = {t.name: markdown.get(t.vre_key, 0.0) for t in params.vre}
+    spread = params.contract_spread_by_tech(panel.H)
+    fixed_chi = params.fixed_chi_by_tech(panel, Lambda) if contracts else {}
+    target_chi = params.fixed_chi_by_tech(panel, Lambda, params.target_chi) if contracts else {}
+    chi_cap = params.fixed_chi_by_tech(panel, Lambda, params.chi_cap) if contracts else {}
+    if set(fixed_chi) & set(target_chi):
+        raise ValueError(f"technologies in both fixed_chi and target_chi: {set(fixed_chi) & set(target_chi)}")
+    if spread or fixed_chi or target_chi or chi_cap:
+        log.info("[%s] contract_spread $/MW-yr=%s fixed_chi=%s target_chi=%s chi_cap=%s", regime.name,
+                 {z: round(v) for z, v in spread.items()}, {z: round(v, 4) for z, v in fixed_chi.items()},
+                 {z: round(v, 4) for z, v in target_chi.items()}, {z: round(v, 4) for z, v in chi_cap.items()})
     I_eff = np.array([I[z] for z in names], float)
     I_arr = I_eff.copy()
     Kc = dict(K0)
@@ -443,7 +455,9 @@ def solve_regime(panel: HourlyPanel, params: ModelParams, regime: Regime, gamma:
         ev = cr.evaluation
         Kc = cr.K
         Pbar = (lam_hy * ev.price).sum(axis=1)
-        fwd = forward_market(ev.margins, I, cr.K, Pbar, Lambda, gamma_z, q_bar, markdown, contracts)
+        fwd = forward_market(ev.margins, I, cr.K, Pbar, Lambda, gamma_z, q_bar, markdown, contracts,
+                             spread=spread, fixed_chi=fixed_chi, target_chi=target_chi,
+                             chi_cap=chi_cap)
         rs = np.array([fwd.rho_star[z] for z in names])
         Karr = np.array([cr.K[z] for z in names])
         active = Karr > 1.0
@@ -519,4 +533,4 @@ def solve_regime(panel: HourlyPanel, params: ModelParams, regime: Regime, gamma:
     premium = {z: cost[z] - I[z] for z in names}
     return RegimeResult(regime, gamma, tau, cr.K, I, psi, cost, premium, ev.margins, fwd.rho_star, fwd, ev, cr,
                         outer_hist, converged, q_bar, Lambda, Pbar, time.time() - t0, dict(markdown),
-                        dict(gamma_z))
+                        dict(gamma_z), dict(spread), dict(fixed_chi))

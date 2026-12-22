@@ -1,0 +1,111 @@
+=== vreSpread100 Wed Dec  9 11:58:55 EST 2026
+11:58:57 WARNING running 4 units in 4 processes; each keeps its own cut pool and monolithic LP (~3 GB at full size), so peak memory is ~4 x that, with 4 x --workers 4 = 16 dispatch processes on top
+Panel: Y=9 years [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025], H=8760 hours/yr, D_max=160,154 MW, mean load=90,012 MW
+  theta[solar]: annual mean CF by year = [0.174, 0.161, 0.187, 0.189, 0.182, 0.163, 0.173, 0.181, 0.205]
+  theta[wind]: annual mean CF by year = [0.302, 0.298, 0.314, 0.308, 0.31, 0.347, 0.312, 0.316, 0.321]
+  daylight share = 0.510; lambda_h = [0.799, 0.771, 0.755, 0.748, 0.755, 0.784, 0.833, 0.873, 0.895, 0.909, 0.922, 0.933, 0.942, 0.951, 0.956, 0.964, 0.978, 0.997, 1.0, 0.99, 0.974, 0.943, 0.894, 0.841]
+  gaps: {'load': {'n_missing': 0}, 'gen_solar': {'n_missing': 126, 'longest_gap_h': 68}, 'gen_wind': {'n_missing': 126, 'longest_gap_h': 68}}
+  theta_clip_solar: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.904995904995905}
+  theta_clip_wind: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.9103602667959104}
+r=0.025  VOLL=10000.0  tau_SCC=100.0  gamma=0.0
+tech          I ($/MW-yr)  c (tau=0)  c (tau=SCC)  e (t/MWh)
+nuclear           393,791       8.72         8.72      0.000
+ccgt               95,538      31.22        64.55      0.333
+ct                 81,180      53.04       105.49      0.524
+coal              250,434      30.77       108.68      0.779
+solar              74,371       0.00         0.00      0.000
+wind               95,974       0.00         0.00      0.000
+storage4          149,446       0.00         0.00      0.000
+storage8          262,947       0.00         0.00      0.000
+psi_wind = 0.2892 $/MWh available wind; psi_solar = 0.1166 $/MW-daylight-h (solar basis=AC, divisor=1.0)
+markdowns a_r (regulation): {'solar': 0.00182628, 'wind': 0.0015218999999999999}
+gamma_scaling=capital (ref ccgt): nuclear=0, ccgt=0, ct=0, coal=0, solar=0, wind=0, storage4=0, storage8=0
+   regime  gamma  converged  C_mean_$bn  C_max_$bn  emissions_Mt_mean  lost_load_hours_mean  price_load_wtd  p_hat  K_nuclear_MW   K_ccgt_MW    K_ct_MW  K_coal_MW  K_solar_MW   K_wind_MW  K_storage4_MW  K_storage8_MW
+       DM  1.250       True      62.835     66.932            244.606                10.222          53.393    NaN        -0.000 105,649.331 31,221.867     -0.000  19,622.494  10,435.306         -0.000         -0.000
+    DM-FC  1.250       True      63.311     67.319            249.162                 8.889          50.533 43.029        -0.000 109,964.700 28,448.816     -0.000  17,918.709   5,969.216         -0.000         -0.000
+   DM-tau  1.250       True      49.674     52.492             64.850                 9.000          68.363    NaN    33,003.362  63,249.577 28,241.436      0.000  42,960.355 103,743.415          0.000          0.000
+DM-FC-tau  1.250       True      49.161     52.264             32.672                 9.000          64.676 55.362    66,208.430  42,804.523 22,841.356     -0.000  27,184.915  38,570.008         -0.000         -0.000
+written to results/raw/vreSpread100_diffGamma1.25_tau100
+=== done vreSpread100 Wed Dec  9 13:44:03 EST 2026 exit 0
+=== vreFixedChi50 Wed Dec  9 13:44:03 EST 2026
+13:44:04 WARNING running 2 units in 2 processes; each keeps its own cut pool and monolithic LP (~3 GB at full size), so peak memory is ~2 x that, with 2 x --workers 4 = 8 dispatch processes on top
+Panel: Y=9 years [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025], H=8760 hours/yr, D_max=160,154 MW, mean load=90,012 MW
+  theta[solar]: annual mean CF by year = [0.174, 0.161, 0.187, 0.189, 0.182, 0.163, 0.173, 0.181, 0.205]
+  theta[wind]: annual mean CF by year = [0.302, 0.298, 0.314, 0.308, 0.31, 0.347, 0.312, 0.316, 0.321]
+  daylight share = 0.510; lambda_h = [0.799, 0.771, 0.755, 0.748, 0.755, 0.784, 0.833, 0.873, 0.895, 0.909, 0.922, 0.933, 0.942, 0.951, 0.956, 0.964, 0.978, 0.997, 1.0, 0.99, 0.974, 0.943, 0.894, 0.841]
+  gaps: {'load': {'n_missing': 0}, 'gen_solar': {'n_missing': 126, 'longest_gap_h': 68}, 'gen_wind': {'n_missing': 126, 'longest_gap_h': 68}}
+  theta_clip_solar: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.904995904995905}
+  theta_clip_wind: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.9103602667959104}
+r=0.025  VOLL=10000.0  tau_SCC=100.0  gamma=0.0
+tech          I ($/MW-yr)  c (tau=0)  c (tau=SCC)  e (t/MWh)
+nuclear           393,791       8.72         8.72      0.000
+ccgt               95,538      31.22        64.55      0.333
+ct                 81,180      53.04       105.49      0.524
+coal              250,434      30.77       108.68      0.779
+solar              74,371       0.00         0.00      0.000
+wind               95,974       0.00         0.00      0.000
+storage4          149,446       0.00         0.00      0.000
+storage8          262,947       0.00         0.00      0.000
+psi_wind = 0.2892 $/MWh available wind; psi_solar = 0.1166 $/MW-daylight-h (solar basis=AC, divisor=1.0)
+markdowns a_r (regulation): {'solar': 0.00182628, 'wind': 0.0015218999999999999}
+gamma_scaling=capital (ref ccgt): nuclear=0, ccgt=0, ct=0, coal=0, solar=0, wind=0, storage4=0, storage8=0
+   regime  gamma  converged  C_mean_$bn  C_max_$bn  emissions_Mt_mean  lost_load_hours_mean  price_load_wtd  p_hat  K_nuclear_MW   K_ccgt_MW    K_ct_MW  K_coal_MW  K_solar_MW  K_wind_MW  K_storage4_MW  K_storage8_MW
+    DM-FC  1.250       True      60.886     64.552            225.718                 8.667          49.899 43.018        -0.000 104,393.231 30,042.486     -0.000  22,350.178 29,032.616         -0.000         -0.000
+DM-FC-tau  1.250       True      49.091     52.010             35.869                 9.000          64.085 55.128    59,153.466  45,341.544 24,433.167     -0.000  35,381.892 56,134.651         -0.000          0.000
+written to results/raw/vreFixedChi50_diffGamma1.25_tau100
+=== done vreFixedChi50 Wed Dec  9 14:03:46 EST 2026 exit 0
+=== vreTargetChi50 Wed Dec  9 14:04:04 EST 2026
+14:04:05 WARNING running 2 units in 2 processes; each keeps its own cut pool and monolithic LP (~3 GB at full size), so peak memory is ~2 x that, with 2 x --workers 4 = 8 dispatch processes on top
+Panel: Y=9 years [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025], H=8760 hours/yr, D_max=160,154 MW, mean load=90,012 MW
+  theta[solar]: annual mean CF by year = [0.174, 0.161, 0.187, 0.189, 0.182, 0.163, 0.173, 0.181, 0.205]
+  theta[wind]: annual mean CF by year = [0.302, 0.298, 0.314, 0.308, 0.31, 0.347, 0.312, 0.316, 0.321]
+  daylight share = 0.510; lambda_h = [0.799, 0.771, 0.755, 0.748, 0.755, 0.784, 0.833, 0.873, 0.895, 0.909, 0.922, 0.933, 0.942, 0.951, 0.956, 0.964, 0.978, 0.997, 1.0, 0.99, 0.974, 0.943, 0.894, 0.841]
+  gaps: {'load': {'n_missing': 0}, 'gen_solar': {'n_missing': 126, 'longest_gap_h': 68}, 'gen_wind': {'n_missing': 126, 'longest_gap_h': 68}}
+  theta_clip_solar: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.904995904995905}
+  theta_clip_wind: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.9103602667959104}
+r=0.025  VOLL=10000.0  tau_SCC=100.0  gamma=0.0
+tech          I ($/MW-yr)  c (tau=0)  c (tau=SCC)  e (t/MWh)
+nuclear           393,791       8.72         8.72      0.000
+ccgt               95,538      31.22        64.55      0.333
+ct                 81,180      53.04       105.49      0.524
+coal              250,434      30.77       108.68      0.779
+solar              74,371       0.00         0.00      0.000
+wind               95,974       0.00         0.00      0.000
+storage4          149,446       0.00         0.00      0.000
+storage8          262,947       0.00         0.00      0.000
+psi_wind = 0.2892 $/MWh available wind; psi_solar = 0.1166 $/MW-daylight-h (solar basis=AC, divisor=1.0)
+markdowns a_r (regulation): {'solar': 0.00182628, 'wind': 0.0015218999999999999}
+gamma_scaling=capital (ref ccgt): nuclear=0, ccgt=0, ct=0, coal=0, solar=0, wind=0, storage4=0, storage8=0
+   regime  gamma  converged  C_mean_$bn  C_max_$bn  emissions_Mt_mean  lost_load_hours_mean  price_load_wtd  p_hat  K_nuclear_MW   K_ccgt_MW    K_ct_MW  K_coal_MW  K_solar_MW  K_wind_MW  K_storage4_MW  K_storage8_MW
+    DM-FC  1.250       True      60.084     63.764            217.585                 8.667          49.820 43.030        -0.000 102,826.753 30,427.638     -0.000  22,771.572 37,677.603         -0.000         -0.000
+DM-FC-tau  1.250       True      49.101     51.955             37.233                 8.778          63.511 54.990    56,756.926  46,706.981 24,929.354     -0.000  36,240.035 63,109.676         -0.000          0.000
+written to results/raw/vreTargetChi50_diffGamma1.25_tau100
+=== done vreTargetChi50 Wed Dec  9 14:17:38 EST 2026 exit 0
+=== g0Spread Wed Dec  9 14:18:29 EST 2026
+14:18:31 WARNING running 4 units in 4 processes; each keeps its own cut pool and monolithic LP (~3 GB at full size), so peak memory is ~4 x that, with 4 x --workers 4 = 16 dispatch processes on top
+Panel: Y=9 years [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025], H=8760 hours/yr, D_max=160,154 MW, mean load=90,012 MW
+  theta[solar]: annual mean CF by year = [0.174, 0.161, 0.187, 0.189, 0.182, 0.163, 0.173, 0.181, 0.205]
+  theta[wind]: annual mean CF by year = [0.302, 0.298, 0.314, 0.308, 0.31, 0.347, 0.312, 0.316, 0.321]
+  daylight share = 0.510; lambda_h = [0.799, 0.771, 0.755, 0.748, 0.755, 0.784, 0.833, 0.873, 0.895, 0.909, 0.922, 0.933, 0.942, 0.951, 0.956, 0.964, 0.978, 0.997, 1.0, 0.99, 0.974, 0.943, 0.894, 0.841]
+  gaps: {'load': {'n_missing': 0}, 'gen_solar': {'n_missing': 126, 'longest_gap_h': 68}, 'gen_wind': {'n_missing': 126, 'longest_gap_h': 68}}
+  theta_clip_solar: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.904995904995905}
+  theta_clip_wind: {'n_negative_set_0': 0, 'n_over_1.0_clipped': 0, 'n_zero_capacity_set_0': 0, 'max_raw': 0.9103602667959104}
+r=0.025  VOLL=10000.0  tau_SCC=100.0  gamma=0.0
+tech          I ($/MW-yr)  c (tau=0)  c (tau=SCC)  e (t/MWh)
+nuclear           393,791       8.72         8.72      0.000
+ccgt               95,538      31.22        64.55      0.333
+ct                 81,180      53.04       105.49      0.524
+coal              250,434      30.77       108.68      0.779
+solar              74,371       0.00         0.00      0.000
+wind               95,974       0.00         0.00      0.000
+storage4          149,446       0.00         0.00      0.000
+storage8          262,947       0.00         0.00      0.000
+psi_wind = 0.2892 $/MWh available wind; psi_solar = 0.1166 $/MW-daylight-h (solar basis=AC, divisor=1.0)
+markdowns a_r (regulation): {'solar': 0.00182628, 'wind': 0.0015218999999999999}
+   regime  gamma  converged  C_mean_$bn  C_max_$bn  emissions_Mt_mean  lost_load_hours_mean  price_load_wtd  p_hat  K_nuclear_MW   K_ccgt_MW    K_ct_MW  K_coal_MW  K_solar_MW   K_wind_MW  K_storage4_MW  K_storage8_MW
+       DM  0.000       True      62.908     66.876            245.376                 9.667          51.903    NaN        -0.000 107,513.261 29,581.399     -0.000  20,275.446   8,932.216         -0.000         -0.000
+    DM-FC  0.000       True      62.991     66.918            246.158                 9.556          51.615 43.171        -0.000 109,348.945 27,883.306     -0.000  20,434.525   7,747.327         -0.000         -0.000
+   DM-tau  0.000       True      51.423     54.237            105.422                 9.556          69.904    NaN        -0.000  88,168.537 31,143.208      0.000  57,921.865 157,428.083          0.000         -0.000
+DM-FC-tau  0.000       True      49.153     52.269             32.344                 9.667          65.561 55.278    66,042.563  42,961.500 22,428.422     -0.000  28,151.746  39,335.322         -0.000          0.000
+written to results/raw/g0Spread200-100_cap50_tau100
+=== done g0Spread Wed Dec  9 14:50:19 EST 2026 exit 0

@@ -1,0 +1,11 @@
+{
+  "run_name": "uniformGamma1.25_tau100",
+  "regimes": "SP,DM,DM-FC,DM-FC-tau,DM-tau",
+  "gamma": "1.25",
+  "gamma_scaling": "none",
+  "tau_scc": "100",
+  "extra_params": "",
+  "tol": "0.01",
+  "run_id": "38641353904",
+  "sha": "e3fe4495be6219898f6a7017afb89c0fe8734b00"
+}

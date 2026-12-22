@@ -68,6 +68,8 @@ Retention is a real deadline: download anything you intend to cite.
 
 ```
 python scripts/fetch_run.py                      # most recent completed run
+python scripts/fetch_run.py --name baseline      # the latest completed run with that run_name
+python scripts/fetch_run.py --name baseline tau20 tau100   # several runs, one after another
 python scripts/fetch_run.py --run-id 12345678    # a specific run
 ```
 
@@ -76,10 +78,18 @@ It downloads the run, reads the γ from the results themselves, and files everyt
 
 ```
 results/raw/baseline/g1.25/      <- the artifacts
-results/figs/baseline/g1.25_capacity.png
-results/figs/baseline/g1.25_energy.png
-results/figs/baseline/g1.25_contract.png
+results/figs/baseline/capacity.png
+results/figs/baseline/energy.png
+results/figs/baseline/contract.png   (also reliability, prices, costs)
 ```
+
+The scenario name is expected to carry γ (e.g. `diffGamma1.25_tau280`), so figure files are just
+`<kind>.png`. If a scenario folder holds more than one γ, the files keep a `g<γ>_` prefix
+(`g1.25_capacity.png`) so they don't overwrite each other.
+
+With several `--name` values each run is fetched, checked and plotted in turn, followed by a
+one-line OK/PROBLEMS summary per run. A run that is already on disk (same run id) is not
+downloaded again; its figures are just rebuilt.
 
 **Nothing is overwritten.** If `results/raw/<run_name>/g<gamma>` already exists, the run is filed
 as `<run_name>1` (then `<run_name>2`, …) and the script says so. Pass `--overwrite` to replace the

@@ -51,7 +51,7 @@ class DispatchLP:
         self.techs: List[Tech] = list(params.techs)
         H = self.H = panel.H
         self.D = panel.D[y]
-        self.mc = params.marginal_cost(tau)
+        self.mc = {z: v[y] for z, v in params.marginal_cost_yh(tau, panel).items()}   # (H,) per tech
         ar = np.arange(H)
         self.col: Dict[str, int] = {}
         n = 0

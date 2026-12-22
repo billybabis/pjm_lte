@@ -36,7 +36,9 @@ For each year, `C_y` = fuel & variable O&M + carbon cost + VOLL·lost load + Σ_
 | `cost_carbon_at_tau_welfare_$bn` | mean_y Σ_h Σ_thermal e_z τ_w q_zhy, where τ_w = SCC in **every** regime by default (`welfare_tau_always_scc=True`), so unpriced emissions in DM/DM-FC still count as a social cost |
 | `cost_lost_load_$bn` | mean_y VOLL · Σ_h l_hy |
 | `cost_capex_annualized_$bn` | Σ_z I_z K_z, using the **true** I_z (not the solver's search variable `I_eff`) |
-| `cost_reliability_psi_$bn` | mean_y Σ Ψ_ry: reserve cost caused by VRE (wind, solar) |
+| `cost_reliability_psi_$bn` | mean_y Σ Ψ_ry: reserve cost caused by VRE (wind, solar) = flex + reg below |
+| `cost_reliability_flex_$bn` | the flexibility-reserve (firming/ramping) part of Ψ |
+| `cost_reliability_reg_$bn` | the regulation (balancing) part of Ψ. The load-driven regulation requirement (1 % of load, ≈ $2.4M/yr, same in every regime) is not included |
 
 Consumers (the contract buyers) are risk-neutral in the model, so `C_mean_$bn` is the welfare
 measure. Results produced before the switch to mean–variance also contain `C_risk_adj_$bn`
